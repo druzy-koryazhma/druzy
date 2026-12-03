@@ -27,6 +27,7 @@ h2{font-size:17px;margin-bottom:10px;color:var(--acc)}
 input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:11px;font-size:15px;margin-bottom:8px}
 textarea{min-height:120px;resize:vertical}
 button.btn{background:var(--acc);color:#000;border:none;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:700;cursor:pointer}
+button.btn:disabled{opacity:.5;cursor:wait}
 button.ghost{background:none;border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 12px;font-size:13px;cursor:pointer}
 button.danger{background:#dc2626;color:#fff;border:none;border-radius:10px;padding:9px 12px;font-size:13px;cursor:pointer}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -131,6 +132,7 @@ canvas{max-height:260px}
 <div class="cal-grid" id="calDows"></div>
 <div class="cal-grid" id="calGrid"></div>
 <p class="muted" style="margin-top:8px">🟡 выступление 🔵 день 🟣 ночь 🟠 отсыпной 🟢 выходной. Зелёная рамка — у обоих выходной 🎉</p>
+<button class="btn" style="width:100%;margin-top:10px" onclick="openCycle()">🔁 Заполнить график (день → ночь → отсыпной → выходной)</button>
 </div>
 </section>
 
@@ -167,9 +169,10 @@ canvas{max-height:260px}
 <!-- МОДАЛКА ИМПОРТА -->
 <div class="modal" id="mImport"><div class="mbox">
 <h2>Импорт текстов</h2>
-<p class="muted">Открой свой файл Word → Ctrl+A → Ctrl+C → вставь сюда (Ctrl+V) → «Загрузить». Песни с совпадающими названиями получат тексты.</p>
+<p class="muted">Открой свой файл Word → Ctrl+A → Ctrl+C → вставь сюда (Ctrl+V) → «Загрузить все». Песни с совпадающими названиями получат тексты (опечатки в названиях прощаются).</p>
 <textarea id="importText" style="min-height:200px"></textarea>
-<div class="row"><button class="btn" onclick="doImport()">⬆️ Загрузить все</button>
+<p class="muted" id="importStatus" style="margin:8px 0"></p>
+<div class="row"><button class="btn" id="importBtn" onclick="doImport()">⬆️ Загрузить все</button>
 <button class="ghost" onclick="closeModal('mImport')">Закрыть</button></div>
 </div></div>
 
@@ -191,9 +194,34 @@ canvas{max-height:260px}
 <input id="eTitle" placeholder="Место / название">
 <div class="row"><input id="eTime" type="time"><input id="eAmount" type="number" placeholder="Гонорар, ₽"></div>
 <input id="eNotes" placeholder="Заметки (контакт, адрес...)">
+<div class="row" style="align-items:center;margin-top:4px">
+<input id="eDays" type="number" value="28" min="1" max="400">
+<button class="ghost" onclick="repeatFromDay()">🔁 Повторять цикл 4 дня от этого дня</button>
+</div>
+<p class="muted" style="margin-bottom:8px">Кнопка заполнит график день→ночь→отсыпной→выходной от открытой даты вперёд для выбранного человека. Первая смена — из списка типа выше. Занятые дни пропускаются.</p>
 <div class="row"><button class="btn" onclick="addEvent()">Добавить</button>
 <button class="ghost" onclick="closeModal('mDay')">Закрыть</button></div>
 </div>
+</div></div>
+
+<!-- МОДАЛКА АВТОГРАФИКА -->
+<div class="modal" id="mCycle"><div class="mbox">
+<h2>🔁 Автографик</h2>
+<p class="muted" style="margin-bottom:8px">Цикл: 🔵 день → 🟣 ночь → 🟠 отсыпной → 🟢 выходной — повторяется каждые 4 дня. Выступления не трогаются. Занятые дни пропускаются, цикл не сбивается.</p>
+<div class="row">
+<select id="cUser"><option>Влад</option><option>Дима</option><option value="both">Оба</option></select>
+<select id="cStart">
+<option value="day">🔵 Первый день — день</option>
+<option value="night">🟣 Первый день — ночь</option>
+<option value="rest">🟠 Первый день — отсыпной</option>
+<option value="off">🟢 Первый день — выходной</option>
+</select>
+</div>
+<div class="row"><input type="date" id="cFrom"><input type="date" id="cTo"></div>
+<label class="muted" style="display:flex;align-items:center;gap:8px;margin:4px 0 10px"><input type="checkbox" id="cOver" style="width:auto;margin:0">Заменить уже существующие смены в этом периоде</label>
+<div class="row"><button class="btn" onclick="runCycle()">🔁 Заполнить</button>
+<button class="danger" onclick="clearCycle()">🧹 Очистить смены</button>
+<button class="ghost" onclick="closeModal('mCycle')">Закрыть</button></div>
 </div></div>
 
 <script>
@@ -255,18 +283,56 @@ async function addSongToPlaylist(){const pl=document.getElementById('plSel').val
 async function newPlaylist(){const n=prompt('Название плейлиста (например: Свадьба 15.12):');if(n){await db.from('playlists').insert({name:n});loadAll();}}
 async function delPlaylist(){const pl=document.getElementById('plSel').value;if(!pl||pl==='__none__')return;await db.from('playlists').delete().eq('id',pl);await db.from('playlist_songs').delete().eq('playlist_id',pl);loadAll();}
 function openImport(){document.getElementById('mImport').classList.add('open');}
+
+/* ===== УМНЫЙ ИМПОРТ ТЕКСТОВ ===== */
+const ikey=s=>(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]/g,'');
+const ALIAS=[['уматурман','uma2rman'],['мумийтроль','мумийтролль'],['иванушкиинтернешенол','иванушкиinternational'],['лепсгригорий','григорийлепс'],['эминагаларов',''],['dabro','дабро']];
+function ial(s){for(const[a,b]of ALIAS)s=s.split(a).join(b);return s;}
+function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>8)return 99;const dp=[];for(let j=0;j<=n;j++)dp[j]=j;for(let i=1;i<=m;i++){let prev=dp[0];dp[0]=i;for(let j=1;j<=n;j++){const tmp=dp[j];dp[j]=Math.min(dp[j]+1,dp[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=tmp;}}return dp[n];}
+let byFull={},byTitle={};
+function buildSongKeys(){byFull={};byTitle={};for(const s of songs){const f=ikey((s.artist||'')+' '+s.title);byFull[f]=s;const t=ikey(s.title);(byTitle[t]=byTitle[t]||[]).push(s);}}
+function findSong(name){
+ const k=ikey(name);
+ if(byFull[k])return byFull[k];
+ const tk=byTitle[k];if(tk&&tk.length===1)return tk[0];
+ const ka=ial(k);
+ if(byFull[ka])return byFull[ka];
+ const tka=byTitle[ka];if(tka&&tka.length===1)return tka[0];
+ const m=name.match(/^(.*?)\s*[-–—]\s*(.+)$/);
+ if(m){const kt=ikey(m[2]);const tt=byTitle[kt];if(tt&&tt.length===1)return tt[0];
+  const kta=ial(kt);const tta=byTitle[kta];if(tta&&tta.length===1)return tta[0];}
+ const lim=Math.max(2,Math.ceil(ka.length*0.2));let best=null,bd=99;
+ for(const f in byFull){if(Math.abs(f.length-ka.length)>lim)continue;const d=lev(ka,f);if(d<bd){bd=d;best=byFull[f];}}
+ return bd<=lim?best:null;
+}
 async function doImport(){
  const txt=document.getElementById('importText').value;if(!txt.trim())return alert('Вставь текст из Word');
- const chunks=txt.split(/В\s*Начало|В\s*Н\s*а\s*ч\s*а\s*ло|В На ч ало/gi);let done=0;
- for(const ch of chunks){const lines=ch.split('\n').map(l=>l.trim()).filter(Boolean);if(!lines.length)continue;
-  if(lines.slice(0,8).filter(l=>/^\d+\./.test(l)).length>=3)continue; // это оглавление
-  let name=lines[0].replace(/^\d+\.\s*/,'');if(!name||name==='ДРУЗЬЯ'||name.length>90)continue;
-  const lyrics=lines.slice(1).join('\n');if(lyrics.length<20)continue;
-  const i=name.indexOf(' - ');const artist=i>0?name.slice(0,i):'';const title=i>0?name.slice(i+3):name;
-  let s=songs.find(x=>norm(x.title)===norm(title)||norm(x.artist+' - '+x.title)===norm(name));
-  if(s){await db.from('songs').update({lyrics}).eq('id',s.id);done++;}else{await db.from('songs').insert({title,artist,lyrics});done++;songs=await db.from('songs').select('*');}
- }
- closeModal('mImport');document.getElementById('importText').value='';alert('Готово! Текстов загружено/обновлено: '+done);loadAll();
+ const btn=document.getElementById('importBtn'),st=document.getElementById('importStatus');
+ btn.disabled=true;buildSongKeys();
+ const chunks=txt.split(/В\s*Н\s*а\s*ч\s*а\s*л\s*о/gi);
+ let upd=0,cre=0,skip=0;const created=[];
+ try{
+  for(let ci=0;ci<chunks.length;ci++){
+   const lines=chunks[ci].split('\n').map(l=>l.trim()).filter(Boolean);
+   if(!lines.length){skip++;continue;}
+   if(lines.slice(0,12).filter(l=>/^\d+\s*[.)]/.test(l)).length>=3){skip++;continue;}
+   const name=lines[0].replace(/^\d+\s*[.)]\s*/,'').trim();
+   if(!name||name==='ДРУЗЬЯ'||name.length>90){skip++;continue;}
+   const lyrics=lines.slice(1).filter(l=>!/^Источник:/i.test(l)).join('\n');
+   if(lyrics.length<20){skip++;continue;}
+   st.textContent='Обрабатываю блок '+(ci+1)+' из '+chunks.length+' • обновлено: '+upd+', создано: '+cre;
+   const s=findSong(name);
+   if(s){const{error}=await db.from('songs').update({lyrics}).eq('id',s.id);if(error)throw error;s.lyrics=lyrics;upd++;}
+   else{const m=name.match(/^(.*?)\s*[-–—]\s*(.+)$/);const artist=m?m[1].replace(/_/g,' ').trim():'';const title=m?m[2].trim():name;
+    const{data:ins,error}=await db.from('songs').insert({title,artist,lyrics}).select();if(error)throw error;
+    if(ins&&ins[0]){songs.push(ins[0]);byFull[ikey((ins[0].artist||'')+' '+ins[0].title)]=ins[0];const t=ikey(ins[0].title);(byTitle[t]=byTitle[t]||[]).push(ins[0]);}
+    cre++;created.push(name);}
+  }
+ }catch(e){btn.disabled=false;st.textContent='';return alert('Ошибка при загрузке: '+(e.message||e));}
+ btn.disabled=false;st.textContent='';closeModal('mImport');document.getElementById('importText').value='';
+ let msg='Готово!\nОбновлено песен: '+upd+'\nСоздано новых: '+cre+'\nПропущено служебных блоков: '+skip;
+ if(created.length)msg+='\n\nНовые песни (проверь названия):\n'+created.slice(0,15).join('\n')+(created.length>15?'\n…и ещё '+(created.length-15):'');
+ alert(msg);loadAll();
 }
 
 /* ===== ФИНАНСЫ ===== */
@@ -304,13 +370,61 @@ function renderCal(){
  let html='';for(let i=0;i<shift;i++)html+='<div></div>';
  for(let d=1;d<=days;d++){const ds=dstr(calY,calM,d);const ev=events.filter(e=>e.date===ds);
   const offs=['Влад','Дима'].map(u=>ev.some(e=>e.type==='off'&&e.user_name===u));
-  html+=`<div class="cal-day ${ds===today?'today':''} ${offs[0]&&offs[1]?'both':''}" onclick="openDay('${ds}')"><div class="d">${d}</div>${ev.slice(0,3).map(e=>`<div class="evt" style="background:${EVC[e.type]}">${e.type==='gig'?(e.title||'🎤'):e.user_name[0]}</div>`).join('')}</div>`;}
+  html+=`<div class="cal-day ${ds===today?'today':''} ${offs[0]&&offs[1]?'both':''}" onclick="openDay('${ds}')"><div class="d">${d}</div>${ev.slice(0,3).map(e=>`<div class="evt" style="background:${EVC[e.type]}">${e.type==='gig'?(e.title||'🎤'):e.user_name[0]}</div>`).join('')}${ev.length>3?'<div class="d">+'+(ev.length-3)+'</div>':''}</div>`;}
  document.getElementById('calGrid').innerHTML=html;
 }
 function openDay(ds){curDay=ds;document.getElementById('dayTitle').textContent=ds.slice(8,10)+'.'+ds.slice(5,7)+'.'+ds.slice(0,4);renderDayEvents();document.getElementById('mDay').classList.add('open');}
 function renderDayEvents(){const ev=events.filter(e=>e.date===curDay);document.getElementById('dayEvents').innerHTML=ev.map(e=>`<div class="song"><div><b style="color:${EVC[e.type]}">${EVN[e.type]}</b> ${e.user_name||''}<br><i>${e.title||''} ${e.time?'• '+e.time:''} ${e.amount?fmt(e.amount):''}</i>${e.notes?'<br><i>📝 '+e.notes+'</i>':''}</div><button class="danger" style="padding:4px 8px" onclick="delEvent(${e.id})">×</button></div>`).join('')||'<p class="muted">Пусто</p>';}
 async function addEvent(){const t=document.getElementById('eType').value;if(t==='gig'&&!document.getElementById('eTitle').value.trim())return alert('Укажи место выступления');await db.from('calendar').insert({date:curDay,type:t,title:document.getElementById('eTitle').value,time:document.getElementById('eTime').value,amount:+document.getElementById('eAmount').value||null,notes:document.getElementById('eNotes').value,user_name:document.getElementById('eUser').value});document.getElementById('eTitle').value='';document.getElementById('eAmount').value='';document.getElementById('eNotes').value='';renderDayEvents();loadAll();}
 async function delEvent(id){await db.from('calendar').delete().eq('id',id);renderDayEvents();loadAll();}
+
+/* ===== АВТОГРАФИК: день → ночь → отсыпной → выходной (цикл 4 дня) ===== */
+const CYCLE=['day','night','rest','off'];
+function addDaysStr(ds,n){const d=new Date(ds+'T00:00:00');d.setDate(d.getDate()+n);return dstr(d.getFullYear(),d.getMonth(),d.getDate());}
+function openCycle(){const n=new Date();const from=dstr(n.getFullYear(),n.getMonth(),n.getDate());document.getElementById('cFrom').value=from;document.getElementById('cTo').value=addDaysStr(from,89);document.getElementById('mCycle').classList.add('open');}
+async function fillCycle(users,from,to,startType,overwrite){
+ const si=CYCLE.indexOf(startType);if(si<0){alert('Выбери смену: день, ночь, отсыпной или выходной');return -1;}
+ if(!from||!to){alert('Укажи обе даты');return -1;}
+ if(to<from){alert('Дата окончания раньше даты начала');return -1;}
+ const days=Math.round((new Date(to+'T00:00:00')-new Date(from+'T00:00:00'))/86400000)+1;
+ if(days>400){alert('Максимум 400 дней за один раз');return -1;}
+ if(overwrite){
+  for(const u of users)await db.from('calendar').delete().in('type',CYCLE).eq('user_name',u).gte('date',from).lte('date',to);
+  events=events.filter(e=>!(users.includes(e.user_name)&&CYCLE.includes(e.type)&&e.date>=from&&e.date<=to));
+ }
+ const busy=new Set(events.filter(e=>users.includes(e.user_name)).map(e=>e.date+'|'+e.user_name));
+ const rows=[];
+ for(let i=0;i<days;i++){const ds=addDaysStr(from,i),t=CYCLE[(si+i)%4];
+  for(const u of users)if(!busy.has(ds+'|'+u))rows.push({date:ds,type:t,title:'',time:null,amount:null,notes:'график',user_name:u});}
+ for(let i=0;i<rows.length;i+=100){const{error}=await db.from('calendar').insert(rows.slice(i,i+100));if(error){alert('Ошибка записи: '+error.message);return -1;}}
+ return rows.length;
+}
+async function runCycle(){
+ const uv=document.getElementById('cUser').value,users=uv==='both'?['Влад','Дима']:[uv];
+ const from=document.getElementById('cFrom').value,to=document.getElementById('cTo').value;
+ const st=document.getElementById('cStart').value,over=document.getElementById('cOver').checked;
+ if(!confirm('Заполнить график для: '+users.join(', ')+'\nс '+from+' по '+to+'\nПервый день — «'+EVN[st]+'», дальше цикл повторяется каждые 4 дня.'))return;
+ const n=await fillCycle(users,from,to,st,over);if(n<0)return;
+ closeModal('mCycle');await loadAll();alert('Готово! Добавлено смен: '+n);
+}
+async function clearCycle(){
+ const uv=document.getElementById('cUser').value,users=uv==='both'?['Влад','Дима']:[uv];
+ const from=document.getElementById('cFrom').value,to=document.getElementById('cTo').value;
+ if(!from||!to)return alert('Укажи обе даты');
+ if(to<from)return alert('Дата окончания раньше даты начала');
+ if(!confirm('Удалить все смены (день/ночь/отсыпной/выходной) у: '+users.join(', ')+'\nс '+from+' по '+to+'?\nВыступления останутся.'))return;
+ for(const u of users)await db.from('calendar').delete().in('type',CYCLE).eq('user_name',u).gte('date',from).lte('date',to);
+ await loadAll();alert('Смены очищены');
+}
+async function repeatFromDay(){
+ const t=document.getElementById('eType').value;
+ if(!CYCLE.includes(t))return alert('В списке типа выбери: день, ночь, отсыпной или выходной');
+ let n=+document.getElementById('eDays').value||28;if(n<1)n=1;if(n>400)n=400;
+ const u=document.getElementById('eUser').value,to=addDaysStr(curDay,n-1);
+ if(!confirm('Заполнить график для '+u+'\nс '+curDay+' по '+to+' ('+n+' дн.)\nПервая смена — «'+EVN[t]+'». Занятые дни пропускаются, цикл не сбивается.'))return;
+ const k=await fillCycle([u],curDay,to,t,false);if(k<0)return;
+ await loadAll();renderDayEvents();alert('Готово! Добавлено смен: '+k);
+}
 
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
