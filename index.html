@@ -98,6 +98,8 @@ canvas{max-height:260px}
 .th.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent)}
 .pv{display:block;height:40px;border-radius:9px;margin-bottom:6px}
 #overlay{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+#fabFin{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 65%,#ff5e3a));color:#000;font-size:30px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px color-mix(in srgb,var(--acc) 45%,transparent);z-index:45;display:none;align-items:center;justify-content:center;line-height:1;transition:transform .1s}
+#fabFin:active{transform:scale(.94)}
 #reader{position:fixed;inset:0;background:var(--bg);z-index:90;display:none;flex-direction:column}
 #reader.open{display:flex}
 .r-top{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--border)}
@@ -154,6 +156,8 @@ canvas{max-height:260px}
 <button data-t="set" onclick="tab('set')">⚙️<br>Настройки</button>
 </nav>
 
+<button id="fabFin" onclick="openFin()" title="Добавить доход или расход">＋</button>
+
 <main>
 <!-- ПЕСЕННИК -->
 <section id="tab-songs">
@@ -174,24 +178,14 @@ canvas{max-height:260px}
 <div class="row">
 <select id="plSel" onchange="renderSongs()"><option value="">— без плейлиста —</option></select>
 <button class="ghost" onclick="newPlaylist()">+ Плейлист</button>
-<button class="ghost" onclick="delPlaylist()">🗑</button>
 </div>
 <button class="btn" style="width:100%" onclick="openSong(null)">＋ Добавить песню</button>
-<button class="ghost" style="width:100%;margin-top:8px" onclick="openImport()">📥 Импортировать тексты из Word</button>
 </div>
 <div class="card"><div id="songList"></div><p class="muted" id="songCount"></p></div>
 </section>
 
 <!-- ФИНАНСЫ -->
 <section id="tab-fin" style="display:none">
-<div class="card">
-<h2>Добавить запись</h2>
-<div class="row"><input type="date" id="fDate"><select id="fType" onchange="finType()"><option value="income">Доход</option><option value="expense">Расход</option></select></div>
-<div class="row"><input type="number" id="fAmount" placeholder="Сумма, ₽"><select id="fCat"></select></div>
-<input id="fComment" placeholder="Комментарий (например: ПенаСоль)">
-<div class="row"><button class="btn" onclick="addFin()">Сохранить</button>
-<input id="newCat" placeholder="Новая категория"><button class="ghost" onclick="addCat()">＋</button></div>
-</div>
 <div class="card">
 <h2>📊 Аналитика</h2>
 <div class="balbox">
@@ -288,6 +282,17 @@ canvas{max-height:260px}
 </section>
 </main>
 
+<!-- МОДАЛКА ФИНАНСОВ -->
+<div class="modal" id="mFin"><div class="mbox">
+<h2>💰 Добавить запись</h2>
+<div class="row"><input type="date" id="fDate"><select id="fType" onchange="finType()"><option value="income">Доход</option><option value="expense">Расход</option></select></div>
+<div class="row"><input type="number" id="fAmount" placeholder="Сумма, ₽"><select id="fCat"></select></div>
+<input id="fComment" placeholder="Комментарий (например: ПенаСоль)">
+<div class="row"><input id="newCat" placeholder="Новая категория"><button class="ghost" onclick="addCat()">＋ категорию</button></div>
+<div class="row"><button class="btn" onclick="addFin()">💾 Сохранить</button>
+<button class="ghost" onclick="closeModal('mFin')">Закрыть</button></div>
+</div></div>
+
 <!-- МОДАЛКА ПЕСНИ (редактирование) -->
 <div class="modal" id="mSong"><div class="mbox">
 <h2 id="mSongTitle">Песня</h2>
@@ -302,7 +307,7 @@ canvas{max-height:260px}
 </div>
 </div></div>
 
-<!-- МОДАЛКА ИМПОРТА -->
+<!-- МОДАЛКА ИМПОРТА (скрыта, кнопка убрана) -->
 <div class="modal" id="mImport"><div class="mbox">
 <h2>Импорт текстов</h2>
 <p class="muted">Открой свой файл Word → Ctrl+A → Ctrl+C → вставь сюда (Ctrl+V) → «Загрузить все». Песни с совпадающими названиями получат тексты (опечатки в названиях прощаются).</p>
@@ -468,7 +473,7 @@ function setStyle(s){localStorage.setItem('druzy_style',s);applyLook();}
 function setMode(m){localStorage.setItem('druzy_mode',m);applyLook();}
 function setAccent(a){localStorage.setItem('druzy_accent',a);applyLook();}
 
-function tab(t){document.querySelectorAll('main section').forEach(s=>s.style.display='none');document.getElementById('tab-'+t).style.display='block';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='fin')drawFin();if(t==='cal')renderCal();}
+function tab(t){document.querySelectorAll('main section').forEach(s=>s.style.display='none');document.getElementById('tab-'+t).style.display='block';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.getElementById('fabFin').style.display=t==='fin'?'flex':'none';if(t==='fin')drawFin();if(t==='cal')renderCal();}
 
 function renderAll(){renderCats();renderPlaylists();renderArtists();renderSongs();renderCal();renderBalance();renderUpcoming();renderGigBar();refreshReader();checkNotif();}
 async function loadAll(){
@@ -564,7 +569,7 @@ async function keepAwake(){try{if('wakeLock' in navigator)wakeLock=await navigat
 function releaseAwake(){try{if(wakeLock)wakeLock.release();}catch(e){}wakeLock=null;}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(document.getElementById('reader').classList.contains('open'))keepAwake();checkNotif();}});
 
-/* ===== УМНЫЙ ИМПОРТ ===== */
+/* ===== УМНЫЙ ИМПОРТ (кнопка скрыта, код сохранён) ===== */
 const ikey=s=>(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]/g,'');
 const ALIAS=[['уматурман','uma2rman'],['мумийтроль','мумийтролль'],['иванушкиинтернешенол','иванушкиinternational'],['лепсгригорий','григорийлепс'],['эминагаларов',''],['dabro','дабро']];
 function ial(s){for(const[a,b]of ALIAS)s=s.split(a).join(b);return s;}
@@ -636,9 +641,10 @@ async function editBalance(){
 }
 
 /* ===== ФИНАНСЫ ===== */
+function openFin(){if(!document.getElementById('fDate').value){const n=new Date();document.getElementById('fDate').value=dstr(n.getFullYear(),n.getMonth(),n.getDate());}document.getElementById('mFin').classList.add('open');}
 function renderCats(){document.getElementById('fCat').innerHTML=cats.map(c=>`<option>${c.name}</option>`).join('');}
 async function addCat(){if(guard())return;const n=document.getElementById('newCat').value.trim();if(!n)return;await db.from('categories').insert({name:n});document.getElementById('newCat').value='';loadAll();}
-async function addFin(){if(guard())return;const d=document.getElementById('fDate').value,a=+document.getElementById('fAmount').value;if(!d||!a)return alert('Дата и сумма обязательны');const t=document.getElementById('fType').value;await db.from('finances').insert({date:d,income:t==='income'?a:0,expense:t==='expense'?a:0,category:document.getElementById('fCat').value,comment:document.getElementById('fComment').value,created_by:me});document.getElementById('fAmount').value='';document.getElementById('fComment').value='';loadAll();}
+async function addFin(){if(guard())return;const d=document.getElementById('fDate').value,a=+document.getElementById('fAmount').value;if(!d||!a)return alert('Дата и сумма обязательны');const t=document.getElementById('fType').value;await db.from('finances').insert({date:d,income:t==='income'?a:0,expense:t==='expense'?a:0,category:document.getElementById('fCat').value,comment:document.getElementById('fComment').value,created_by:me});document.getElementById('fAmount').value='';document.getElementById('fComment').value='';closeModal('mFin');loadAll();}
 async function delFin(id){if(guard())return;if(!confirm('Удалить запись?'))return;await db.from('finances').delete().eq('id',id);loadAll();}
 function finType(){}
 function setPeriod(p){period=p;pickYM='';document.getElementById('finMonth').value='';document.querySelectorAll('.pill[data-p]').forEach(e=>e.classList.toggle('on',e.dataset.p===p));drawFin();}
@@ -663,14 +669,14 @@ function drawFin(){
  <div class="card stat"><div class="muted">Расходы</div><b class="expense" style="font-size:18px">${fmt(exp)}</b></div>
  <div class="card stat"><div class="muted">Итог</div><b style="font-size:18px;color:${inc-exp>=0?'#22c55e':'#ef4444'}">${fmt(inc-exp)}</b></div>
  <div class="card stat"><div class="muted">Выступления</div><b style="font-size:18px">${gigRows.length}</b><div class="muted" style="font-size:11px">${gigRows.length?'в среднем '+fmt(Math.round(gigSum/gigRows.length)):''}</div></div>`;
- const css=getComputedStyle(document.documentElement),tick=(css.getPropertyValue('--muted')||'#999').trim(),acc=(css.getPropertyValue('--acc')||'#f0b429').trim();
+ const css=getComputedStyle(document.documentElement),tick=(css.getPropertyValue('--muted')||'#999').trim();
  const byMonth=(to-from)/86400000>62;
  const byKey={};f.forEach(x=>{const k=byMonth?x.date.slice(0,7):x.date;byKey[k]=byKey[k]||{i:0,e:0};byKey[k].i+= +x.income;byKey[k].e+= +x.expense;});
  const keys=Object.keys(byKey).sort();
  const MS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
  const lbl=k=>k.length===7?MS[+k.slice(5,7)-1]+' '+k.slice(2,4):k.slice(8,10)+'.'+k.slice(5,7);
  if(chartB)chartB.destroy();
- chartB=new Chart(document.getElementById('chartBar'),{type:'bar',data:{labels:keys.map(lbl),datasets:[{label:'Доход',data:keys.map(k=>byKey[k].i),backgroundColor:'#22c55e',borderRadius:5},{label:'Расход',data:keys.map(k=>byKey[k].e),backgroundColor:'#ef4444',borderRadius:5},{type:'line',label:'Итог',data:keys.map(k=>byKey[k].i-byKey[k].e),borderColor:acc,backgroundColor:acc,borderWidth:2,tension:.3,pointRadius:3}]},options:{responsive:true,plugins:{legend:{labels:{color:tick}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.parsed.y)}}},scales:{x:{ticks:{color:tick},grid:{display:false}},y:{ticks:{color:tick},grid:{color:'rgba(128,128,128,.15)'}}}}});
+ chartB=new Chart(document.getElementById('chartBar'),{type:'bar',data:{labels:keys.map(lbl),datasets:[{label:'Доход',data:keys.map(k=>byKey[k].i),backgroundColor:'#22c55e',borderRadius:5},{label:'Расход',data:keys.map(k=>byKey[k].e),backgroundColor:'#ef4444',borderRadius:5}]},options:{responsive:true,plugins:{legend:{labels:{color:tick}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.parsed.y)}}},scales:{x:{ticks:{color:tick},grid:{display:false}},y:{ticks:{color:tick},grid:{color:'rgba(128,128,128,.15)'}}}}});
  const byCatInc={};f.filter(x=>x.income>0).forEach(x=>{byCatInc[x.category||'Без категории']=(byCatInc[x.category||'Без категории']||0)+ +x.income;});
  const catListInc=Object.entries(byCatInc).sort((a,b)=>b[1]-a[1]);
  document.getElementById('catBarsInc').innerHTML=catListInc.map(([c,v])=>{const p=inc?Math.round(v/inc*100):0;return `<div class="catrow"><div class="catline"><span>${c}</span><b class="income">${fmt(v)} · ${p}%</b></div><div class="catbar"><i class="inc" style="width:${p}%"></i></div></div>`;}).join('')||'<p class="muted">Доходов за период нет</p>';
