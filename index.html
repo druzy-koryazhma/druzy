@@ -30,6 +30,7 @@ header .logo{font-size:19px;font-weight:800;letter-spacing:.5px;background:linea
 header .logo span{-webkit-text-fill-color:var(--text);color:var(--text);font-weight:400;font-size:12px;display:block}
 header .who{font-size:13px;color:var(--muted)}
 #offbar{display:none;background:linear-gradient(90deg,#7c2d12,#9a3412);color:#fed7aa;text-align:center;font-size:12px;padding:8px 12px}
+#gigbar{display:none;background:linear-gradient(90deg,var(--acc),color-mix(in srgb,var(--acc) 70%,#ff5e3a));color:#000;text-align:center;font-size:13px;font-weight:600;padding:9px 12px;cursor:pointer}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:var(--card);background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;background:none;border:none;color:var(--muted);padding:9px 4px;font-size:11px;cursor:pointer;border-radius:12px;margin:4px 2px;transition:color .15s,background .15s}
 nav button.on{color:var(--acc);font-weight:700;background:color-mix(in srgb,var(--acc) 14%,transparent)}
@@ -144,6 +145,7 @@ canvas{max-height:260px}
 
 <header><div class="logo">🎤 ДРУЗЬЯ<span>кавер-группа</span></div><div class="who" id="whoami"></div></header>
 <div id="offbar"></div>
+<div id="gigbar" onclick="gigBarClick()"></div>
 
 <nav>
 <button data-t="songs" class="on" onclick="tab('songs')">🎵<br>Песенник</button>
@@ -230,13 +232,20 @@ canvas{max-height:260px}
 </div>
 <div class="cal-grid" id="calDows"></div>
 <div class="cal-grid" id="calGrid"></div>
-<p class="muted" style="margin-top:8px">🟡 выступление 🔵 день 🟣 ночь 🟠 отсыпной 🟢 выходной 🏖 отпуск. Зелёная рамка — у обоих выходной или отпуск 🎉</p>
+<p class="muted" style="margin-top:8px">🟡 выступление (вдвоём) 🔵 день 🟣 ночь 🟠 отсыпной 🟢 выходной 🏖 отпуск. Зелёная рамка — у обоих выходной или отпуск 🎉</p>
 <div class="row" style="margin-top:10px">
 <button class="btn" onclick="openCycle()">🔁 Заполнить график</button>
 <button class="btn" style="background:linear-gradient(135deg,#14b8a6,#0ea5e9);box-shadow:0 4px 14px rgba(20,184,166,.3)" onclick="openVac()">🏖 Отпуск</button>
 </div>
 </div>
-<div class="card"><h2>🎤 Ближайшие выступления</h2><p class="muted" style="margin-bottom:6px">На 30 дней вперёд</p><div id="upcoming"></div></div>
+<div class="card">
+<div class="row" style="align-items:center;margin-bottom:6px">
+<h2 style="flex:1;margin-bottom:0">🎤 Ближайшие выступления</h2>
+<button class="ghost" style="flex:0 0 auto" onclick="openRemind()">🔔 Напоминания</button>
+</div>
+<p class="muted" style="margin-bottom:6px">На 30 дней вперёд</p>
+<div id="upcoming"></div>
+</div>
 </section>
 
 <!-- НАСТРОЙКИ -->
@@ -310,7 +319,7 @@ canvas{max-height:260px}
 <div id="dayEvents"></div>
 <div class="card" style="margin-top:10px" id="eForm">
 <div class="row">
-<select id="eType">
+<select id="eType" onchange="eTypeChange()">
 <option value="gig">🟡 Выступление</option>
 <option value="day">🔵 Работа в день</option>
 <option value="night">🟣 Работа в ночь</option>
@@ -319,6 +328,7 @@ canvas{max-height:260px}
 <option value="vac">🏖 Отпуск</option>
 </select>
 <select id="eUser"><option>Влад</option><option>Дима</option></select>
+<span class="tag ok" id="eGroup" style="flex:1;display:none;text-align:center;padding:12px;margin-bottom:8px">🎤 Выступаем вдвоём</span>
 </div>
 <input type="date" id="eDate" title="Дата записи (можно перенести на другой день)">
 <input id="eTitle" placeholder="Место / название">
@@ -332,7 +342,7 @@ canvas{max-height:260px}
 <input id="eDays" type="number" value="28" min="1" max="400" style="margin-bottom:0">
 </div>
 <button class="ghost" style="width:100%;margin-top:8px" onclick="repeatFromDay()">🔁 Повторять выбранный график от этого дня</button>
-<p class="muted" style="margin:6px 0 8px">Первая смена — из списка типа выше, человек — из списка справа. Занятые дни пропускаются, цикл не сбивается.</p>
+<p class="muted" style="margin:6px 0 8px">Для смен: первая смена — из списка типа выше, человек — из списка справа. Занятые дни пропускаются, цикл не сбивается.</p>
 <div class="row"><button class="btn" id="eSubmit" onclick="addEvent()">Добавить</button>
 <button class="ghost" id="eCancel" style="display:none" onclick="resetEventForm()">Отмена</button>
 <button class="ghost" onclick="closeModal('mDay')">Закрыть</button></div>
@@ -373,6 +383,20 @@ canvas{max-height:260px}
 <button class="ghost" onclick="closeModal('mVac')">Закрыть</button></div>
 </div></div>
 
+<!-- МОДАЛКА НАПОМИНАНИЙ -->
+<div class="modal" id="mRemind"><div class="mbox">
+<h2>🔔 Напоминания о выступлениях</h2>
+<p class="muted" style="margin-bottom:8px">За день до выступления вверху приложения появится жёлтая полоса-напоминание. Уведомление браузера приходит, пока приложение открыто. <b>Самый надёжный способ</b> — файл .ics: добавь его в календарь телефона, и напоминание «за 1 день» придёт, даже когда приложение закрыто.</p>
+<div id="remindList"></div>
+<div class="row" style="margin-top:10px">
+<button class="btn" id="notifBtn" onclick="enableNotif()">🔔 Включить уведомления</button>
+<button class="ghost" onclick="downloadICS()">⬇️ В календарь телефона (.ics)</button>
+<button class="ghost" onclick="closeModal('mRemind')">Закрыть</button>
+</div>
+<p class="muted" id="notifStatus" style="margin-top:8px"></p>
+<p class="muted" style="margin-top:6px">После добавления новых выступлений скачай .ics ещё раз и открой — календарь обновит события.</p>
+</div></div>
+
 <!-- ЧТЕНИЕ ТЕКСТА НА ВЕСЬ ЭКРАН -->
 <div id="reader">
 <div class="r-top">
@@ -399,7 +423,7 @@ let songs=[],finances=[],events=[],playlists=[],plSongs=[],cats=[];
 let letter='Все',curSong=null,curDay='',period='week',pickYM='',calY,calM,chartB,chartP,chartPI,editId=null;
 let onlyText=false,rId=null,rAF=null,rPos=0,rLast=0,wakeLock=null;
 let localOpens=JSON.parse(localStorage.getItem('druzy_opens')||'{}');
-let offline=!navigator.onLine,deferredPrompt=null;
+let offline=!navigator.onLine,deferredPrompt=null,gigBarDate='';
 
 const SONGS=["Попурри Руки Вверх","3ий Январь - Загудим","7Б - Молодые ветра","7Б - Мама","Akmal - Из-за тебя","Akmal - По полюшку","Amirchik - Розовый вечер","Animal ДжаZ - Три полоски","Beautiful Boys, Boostereo - Нежная Любовь 2.0","BriZ - Она идет по тротуарам","Bulava - Зеленоглазое такси","BULAVA - Позвони мне позвони","Chris Yank - Холодно","DAVA - Под гитару","Emin - Любимая моя","Emin - Отец","Emin - Сибирские морозы","Emin, Jony - Камин","Gayazov$ Brother$ - Малиновая лада","Granzh - Вечно молодой","Greg Galustyan - Улетаю","Habib - Ягодка малинка","Hi-Fi - Седьмой лепесток","Hollyflame - Тону","I.L.A.Y., С.В.О.Й, Юта - Окопные свечи","Jah Khalib - Осенняя","Jay Leemo - Улетай","Jazzdauren - Дарите женщинам цветы","Jazzdauren - Первая любовь","Jazzdauren - Песни на кассете","Jazzdauren - Три цветочка","JONY - Титры","Jony, Anna Asti - Как любовь твою понять","Kamazz - Текила-Любовь (Тропикана-Женщина)","Lumen - Гореть","Lx24 - Уголёк","Lx24 - Ночь луна","MAGAN - Останься образом","Nansi, Sidorov - Вахтёрам","Nensi - Дым сигарет с ментолом","NILETTO, Лёша Свик, Олег Майами - Не вспоминай","NЮ - Ау","NЮ, Асия - Помнишь","Quest Pistols - Белая стрекоза любви","Quest Pistols - Я устал","SLAVA_MARLOW - Ты далеко","T-Killah - Привет, как дела","VAVAN - Буду целовать","Vesna 303 - Новый год","Vesna 305 - Новая новогодняя","VESNA305 - Кайфую","VESNA305 - Понты","Virab - С Днем Рожденья","Xolidayboy - Пожары","Агата Кристи - Как на войне","Агата Кристи - Чёрная луна","Александр Иванов - Крест и ладонь","Александр Розенбаум - Застольная","Александр Серов - Я люблю тебя до слез","Алексеев - Как ты там","Алексеев - Пьяное солнце","Алексей Глызин - Поздний вечер в Соренто","Алексей Понамарёв - А мы не ангелы, парень","Альянс - На Заре 2020","Анатолий Новиков - Смуглянка","Андрей Губин - Зима-холода","Андрей Губин - Ночь","Артур Пирожков - Чика","Антиремпект - Там Там","Антон Беляев - Лететь","Антон Токарев - Седьмой лепесток","Ария - Беспечный ангел","Ария - Возьми моё сердце","Ария - Осколок льда","Ария - Потерянный рай","Ария - Там высоко","Ария - Улица роз","Ария - Штиль","Армейские песни - Одуванчики","Артур Пирожков - Понарошку","Артур Пирожков - Само собой","Артур Руденко - Падал белый снег","Баста - Луч солнца золотого","Баста - Сансара","Баста, Сергей Бурунов - Мадонна","Баста - Медлячок","Бангладешь - Клен","Би-2 - Вечная, призначная","Би-2 - Молитва","Божья коровка - Гранитный камушек","Божья коровка - Теплоход","Братья Гримм - Кустурица","Братья Гримм - Простая история","Братья Гримм - Ресницы","Братья Поздняковы - Алло","Братья Поздняковы - Девушка мечты","Бумбокс - Вахтерам","Валентин Стыкало - Яхта парус","Валерий Меладзе - Красиво","Валерий Стронский - Останусь","Ваня Дмитриенко - Венера, Юпитер","Валерий Леонтьев - Дельтаплан","ВЕСНА305 - Белморе","ВЕСНА305 - Весна","Весна 305 (НЮ) - Такая красивая","Весна 305 (НЮ) - Как же мы","ВЕСНА305 - Танцует Серёжка","Виктор Королев - Букет из белых роз","Влад Демьян - Вечная любовь","Владимир Пресняков - Всё нормально","Владимир Пресняков - Там нет меня","Волга Волга - Вот и лето прошло","Голубые береты - Синева","Дабро - Вечерами","Дабро - Знаешь МАМ","Дабро - Мне не страшно","Дабро - На крыше","Дабро - На часах 00","Дабро - Надо повторить","Дабро - Услышит весь район","Дабро - Юность","Dabro - Я по частицам","ДДТ - Ветер","ДДТ - Дождь","ДДТ - Это все","Дима Билан - На берегу неба","Дима Билан - Остаться с ней","Дима Билан - Про белые розы","Дима Билан - В твоей голове","Дима Билан - Держи","Дима Билан - Молния","Дима Билан - Это была любовь","Дима Корсо - Дельфины умирают во сне","Димаш Кудайберген - Любовь уставших лебедей","Дискотека Авария - Новогодняя","Дмитрий Колдун - В комнате пустой","Дмитрий Колдун - Граффити","Егор Крид - Берегу","Егор Крид - Самая-самая","Ефрем Амирамов - Молодая","Женя Трофимов - Вторая весна","Женя Трофимов - Поезда","Женя Трофимов - Самолёты","Женя Трофимов, Комната культуры - Привет","Жуки - Батарейка","Заплетай косы","Звери - Брюнетки и блондинки","Звери - Всё, что тебя касается","Звери - Глазки","Звери - Говори","Звери - Девочки, мальчики танцуют","Звери - До скорой встречи","Звери - Дожди-пистолеты","Звери - Запомни меня","Звери - Лапами вверх","Звери - Молнии","Звери - Напитки покрепче","Звери - О любви","Звери - Облака из папирос","Звери - Перемен","Звери - Просто такая сильная любовь","Звери - Районы-кварталы","Звери - Рома, извини","Звери - Солнечный зайчик","Звери - Спасибо всем прекрасным девушкам","Звери - Танцуй","Звери - Тебе","ЗОМБ - Мон Ами","Иван - Снова тебя забываю","Иванушки International - Колечко","Иванушки International - Тополиный пух","Иванушки International - Билетик в кино","Игорь Николаев - Пять причин","Игорь Николаев - Такси, такси","Игорь Карнелюк - Город, которого нет","Камаз - На белом покрывале января","Карнавал, Салдатов - Вдох-выдох","Кино (Виктор Цой) - Группа крови","Кино (Виктор Цой) - Стук","Кирилл Туриченко - Мой рай","Китай - После дождя","Комиссар - Ты уйдёшь","Король и Шут - Воспоминания о былой любви","Король и Шут - Дурак и молния","Король и Шут - Кукла Колдуна","Король и Шут - Лесник","Ленинград - WWW Ленинград","Ленинград - Рыба моей мечты","Леон - Ка быть","Леонид Агутин - Аэропорты","Леонид Агутин, JONY - Мир зелёного цвета","Леприконсы - Хали-гали, паратрупер","Лепс - Водопадом","Лепс - Я поднимаю руки","Григорий Лепс - Рюмка водки на столе","Лепс - Я оставлю","Любэ - А река течёт","Любэ - Там за туманами","Макс Барских - Берега","Макс Барских - Неверная","Макс Корж - Жить в кайф","Макс Фадеев - Выживший","Макс Фадеев - Орлы или вороны","Макс Фадеев - Танцы на стёклах","Максим - Знаешь ли ты","Максим Фадеев - Скажите детям","Мираж - Музыка нас связала","Мираж - Новый герой","Михаил Бублик - Сам тебя выдумал","Михаил Круг - Тебе моя последняя любовь","Михаил Кириллов - Когда мы были на войне","Михаил Шуфутинский - 3 сентября","Многоточие - В жизни так бывает","Мумий Тролль - Контрабандист","Мумий Тролль - С любимыми не расставайтесь","Мурат Насыров - Я это ты","Мурат Тхагалегов - На дискотеку","Надежда Кадышева - Широка река","Наконечный - Детство","Наконечный - Если я не вернусь","Наконечный - Нас запомнят живыми однажды","Наконечный - Сердце","Наконечный - Школьная берёза","Нервы - Самый дорогой человек","Никита Камедей - Выпускной","Николай Носков - На меньшее я не согласен","Нэнси - Чистый лист","НЮ - Мы танцуем","Олег Шаумаров, Елизавета Долженкова - Я обязательно вернусь","Отпетые мошенники - Люби меня, люби","Пикник - Из мышеловки","Пикник - У шамана три руки","Порнофильмы - Прости, прощай, привет","Порнофильмы - Я так соскучился","Приключения Электроника - Мы к вам приехали на час","Приключения Электроника - Всё пройдёт","Приключения Электроника - Дельтаплан","Приключения Электроника - Крылатые качели","Приключения Электроника - Песенка друзей","Приключения Электроника - Прекрасное далёко","Приключения Электроника - Розовый вечер","Приключения Электроника - Трава у дома","Рождество - Так хочется жить","Рок-Острова - Ничего не говори","Рок-Острова - Два белых лебедя","Рок-Острова - Костры","Руки Вверх - Атаман","Руки Вверх - Ай-ай-ай","Руки Вверх - Без любви","Руки Вверх - Самолёт","Руки Вверх - Сделать тебя взрослой","Руки Вверх - Студент 2024","Руки Вверх - Танцуй","Руки Вверх - Ну где же вы, девчонки","Руки Вверх - Алёшка","Руки Вверх - Девочка из прошлого","Руки Вверх - Когда мы были молодыми","Руки Вверх - Лишь о тебе мечтая","Руки Вверх - Он тебя целует","Руки Вверх - Серёжа","Руки Вверх - Чужие губы","Руслан Набиев - По ресторанам","Сателлит - Космос","Сателлит - Миллионы роз","Сателлит - Сердце на двоих","Саша Санта - Без тебя","Саша Санта - Счастливыми","СДП - Сыпь, гармоника!","Северный Флот - Поднимая знамя","Северный Флот - Стрелы 2.0","Сектор Газа - Туман","Сергей Жуков - Забери ключи","Сергей Жуков - К чёрту гордость","Сергей Жуков - Капают слёзы","Сергей Жуков - Рядом","Сергей Жуков - Твой последний поцелуй","Сергей Куренков - Женщина-воздух","Сергей Лазарев - Алый закат","Сергей Лазарев - В самое сердце","Сергей Лазарев - Зачем придумали любовь","Сергей Лазарев - Я не боюсь","Сергей Лазарев, Mia Boyka - Я — это ты","Сергей Лазарев, Ева Власова - Снег","СИИЯЙ - Привет","Смысловые Галлюцинации - Вечно молодой","Смысловые Галлюцинации - Зачем топтать мою любовь","Сплин - Выхода нет","Сплин - Романс","Стас Михайлов - Королева вдохновения","Стас Михайлов, Люся Чеботина - Двое одиночек","Тима Акимов - Понарошку","Uma2rman - Проститься","Фактор-2 - Я постараюсь забыть","Фактор-2 - Весна","Фактор-2 - Женюсь","Фактор-2 - Кареглазая","Фактор-2 - Красавица","Фактор-2 - Одинокая звезда","Фактор-2 - Рейс 666","Фактор-2 - Улетали журавли","Фиги - На безымянной высоте","Филипп Киркоров - Цвет настроения синий","Филипп Киркоров - Жестокая любовь","Чай Вдвоём - Белое платье","Челси - Чужая невеста","Чиж - О любви","Шаман - До самого неба","Шаман - Моя Россия","Шаман - Ты моя","Эльбрус Джанмирзоев - Бродяга","Эльбрус Джанмирзоев, Elvin Grey - Пошёл налево","Эпидемия - Всадник из льда","Эпидемия - Звон монет","Юрий Антонов - Я вспоминаю","Юрий Шатунов - Забудь","Юрий Шатунов - Грёзы","Юрий Шатунов - Детство","Юрий Шатунов - Не бойся","Юрий Шатунов - С Днём Рождения!","Юрий Шатунов - Седая ночь","Юрий Шатунов (Ласковый май) - Белые розы","Юрий Шатунов - Я перессорился с дождём","Ярослав Евдокимов - Фантазёр","Ярослав Сумишевский - Пластиночка","Ярослав Сумишевский - За окошком вишня","Ярослав Сумишевский - Рядом с тобой","ПенаСоль (Вступление)","ПенаСоль (Конец)","Никольск (Вступление)","Никольск (Конец)","Морозовица (Вступление)","Морозовица (Конец)","Черемуха (Вступление)","Черемуха (Конец)"];
 
@@ -446,7 +470,7 @@ function setAccent(a){localStorage.setItem('druzy_accent',a);applyLook();}
 
 function tab(t){document.querySelectorAll('main section').forEach(s=>s.style.display='none');document.getElementById('tab-'+t).style.display='block';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='fin')drawFin();if(t==='cal')renderCal();}
 
-function renderAll(){renderCats();renderPlaylists();renderArtists();renderSongs();renderCal();renderBalance();renderUpcoming();refreshReader();}
+function renderAll(){renderCats();renderPlaylists();renderArtists();renderSongs();renderCal();renderBalance();renderUpcoming();renderGigBar();refreshReader();checkNotif();}
 async function loadAll(){
  const [s,f,e,p,ps,c]=await Promise.all([db.from('songs').select('*'),db.from('finances').select('*'),db.from('calendar').select('*'),db.from('playlists').select('*'),db.from('playlist_songs').select('*'),db.from('categories').select('*')]);
  if(!s.data||!f.data||!e.data||!p.data||!ps.data||!c.data){
@@ -460,6 +484,8 @@ async function loadAll(){
  if(!songs.length){const arr=SONGS.map(x=>{const i=x.indexOf(' - ');return i>0?{artist:x.slice(0,i),title:x.slice(i+3)}:{artist:'',title:x};});for(let i=0;i<arr.length;i+=50)await db.from('songs').insert(arr.slice(i,i+50));return loadAll();}
  if(!finances.length){await db.from('finances').insert(FIN.map(r=>({date:r[0],income:r[1],expense:r[2],category:r[3],comment:r[4],created_by:'система'})));return loadAll();}
  if(!finances.some(x=>x.category===BAL_CAT)){const n=new Date();await db.from('finances').insert({date:dstr(n.getFullYear(),n.getMonth(),n.getDate()),income:0,expense:0,category:BAL_CAT,comment:'BAL:14112.03',created_by:'система'});return loadAll();}
+ const oldG=events.filter(e=>e.type==='gig'&&e.user_name!=='ДРУЗЬЯ');
+ if(oldG.length){const{error}=await db.from('calendar').update({user_name:'ДРУЗЬЯ'}).in('id',oldG.map(e=>e.id));if(!error)oldG.forEach(e=>e.user_name='ДРУЗЬЯ');}
  try{localStorage.setItem('druzy_offline',JSON.stringify({songs,finances,events,playlists,plSongs,cats,ts:Date.now()}));}catch(err){}
  renderAll();
 }
@@ -536,7 +562,7 @@ function rSpeedSet(){localStorage.setItem('druzy_rspeed',document.getElementById
 function rTop(){document.getElementById('rBody').scrollTop=0;rPos=0;}
 async function keepAwake(){try{if('wakeLock' in navigator)wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
 function releaseAwake(){try{if(wakeLock)wakeLock.release();}catch(e){}wakeLock=null;}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&document.getElementById('reader').classList.contains('open'))keepAwake();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(document.getElementById('reader').classList.contains('open'))keepAwake();checkNotif();}});
 
 /* ===== УМНЫЙ ИМПОРТ ===== */
 const ikey=s=>(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]/g,'');
@@ -676,19 +702,20 @@ function renderCal(){
  document.getElementById('calGrid').innerHTML=html;
 }
 function openDay(ds){curDay=ds;document.getElementById('dayTitle').textContent=ds.slice(8,10)+'.'+ds.slice(5,7)+'.'+ds.slice(0,4);renderDayEvents();resetEventForm();document.getElementById('mDay').classList.add('open');}
-function renderDayEvents(){const ev=events.filter(e=>e.date===curDay);document.getElementById('dayEvents').innerHTML=ev.map(e=>`<div class="song"><div><b style="color:${EVC[e.type]}">${EVN[e.type]}</b> ${e.user_name||''}<br><i>${e.title||''} ${e.time?'• '+e.time:''} ${e.amount?fmt(e.amount):''}</i>${e.notes?'<br><i>📝 '+e.notes+'</i>':''}</div><div style="display:flex;gap:4px;flex:0 0 auto"><button class="ghost" style="padding:4px 8px" title="Изменить" onclick="editEvent(${e.id})">✏️</button><button class="danger" style="padding:4px 8px" title="Удалить" onclick="delEvent(${e.id})">×</button></div></div>`).join('')||'<p class="muted">Пусто</p>';}
-function resetEventForm(){editId=null;document.getElementById('eSubmit').textContent='Добавить';document.getElementById('eCancel').style.display='none';document.getElementById('eType').value='gig';document.getElementById('eUser').value=me||'Влад';document.getElementById('eDate').value=curDay;document.getElementById('eTitle').value='';document.getElementById('eTime').value='';document.getElementById('eAmount').value='';document.getElementById('eNotes').value='';}
+function renderDayEvents(){const ev=events.filter(e=>e.date===curDay);document.getElementById('dayEvents').innerHTML=ev.map(e=>`<div class="song"><div><b style="color:${EVC[e.type]}">${EVN[e.type]}${e.type==='gig'?'':' '+(e.user_name||'')}</b><i>${e.title||''} ${e.time?'• '+e.time:''} ${e.amount?fmt(e.amount):''}</i>${e.notes?'<br><i>📝 '+e.notes+'</i>':''}</div><div style="display:flex;gap:4px;flex:0 0 auto"><button class="ghost" style="padding:4px 8px" title="Изменить" onclick="editEvent(${e.id})">✏️</button><button class="danger" style="padding:4px 8px" title="Удалить" onclick="delEvent(${e.id})">×</button></div></div>`).join('')||'<p class="muted">Пусто</p>';}
+function eTypeChange(){const g=document.getElementById('eType').value==='gig';document.getElementById('eUser').style.display=g?'none':'';document.getElementById('eGroup').style.display=g?'':'none';}
+function resetEventForm(){editId=null;document.getElementById('eSubmit').textContent='Добавить';document.getElementById('eCancel').style.display='none';document.getElementById('eType').value='gig';document.getElementById('eUser').value=me||'Влад';document.getElementById('eDate').value=curDay;document.getElementById('eTitle').value='';document.getElementById('eTime').value='';document.getElementById('eAmount').value='';document.getElementById('eNotes').value='';eTypeChange();}
 function editEvent(id){const e=events.find(x=>x.id===id);if(!e)return;editId=id;
- document.getElementById('eType').value=e.type;document.getElementById('eUser').value=e.user_name||'Влад';document.getElementById('eDate').value=e.date;
+ document.getElementById('eType').value=e.type;document.getElementById('eUser').value=(e.user_name==='Влад'||e.user_name==='Дима')?e.user_name:(me||'Влад');document.getElementById('eDate').value=e.date;
  document.getElementById('eTitle').value=e.title||'';document.getElementById('eTime').value=e.time||'';document.getElementById('eAmount').value=e.amount||'';document.getElementById('eNotes').value=e.notes||'';
- document.getElementById('eSubmit').textContent='💾 Сохранить';document.getElementById('eCancel').style.display='';
+ document.getElementById('eSubmit').textContent='💾 Сохранить';document.getElementById('eCancel').style.display='';eTypeChange();
  document.getElementById('eForm').scrollIntoView({behavior:'smooth',block:'start'});}
 async function addEvent(){
  if(guard())return;
  const t=document.getElementById('eType').value,d=document.getElementById('eDate').value||curDay;
  if(!d)return alert('Укажи дату');
  if(t==='gig'&&!document.getElementById('eTitle').value.trim())return alert('Укажи место выступления');
- const row={date:d,type:t,title:document.getElementById('eTitle').value,time:document.getElementById('eTime').value,amount:+document.getElementById('eAmount').value||null,notes:document.getElementById('eNotes').value,user_name:document.getElementById('eUser').value};
+ const row={date:d,type:t,title:document.getElementById('eTitle').value,time:document.getElementById('eTime').value,amount:+document.getElementById('eAmount').value||null,notes:document.getElementById('eNotes').value,user_name:t==='gig'?'ДРУЗЬЯ':document.getElementById('eUser').value};
  if(editId){const{error}=await db.from('calendar').update(row).eq('id',editId);if(error)return alert('Ошибка: '+error.message);}
  else{const{error}=await db.from('calendar').insert(row);if(error)return alert('Ошибка: '+error.message);}
  resetEventForm();renderDayEvents();loadAll();
@@ -702,7 +729,80 @@ function renderUpcoming(){
  const gigs=events.filter(e=>e.type==='gig'&&e.date>=from&&e.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
  const pl=d=>d%10===1&&d%100!==11?'день':(d%10>=2&&d%10<=4&&(d%100<12||d%100>14)?'дня':'дней');
  document.getElementById('upcoming').innerHTML=gigs.map(e=>{const dt=new Date(e.date+'T00:00:00');const diff=Math.round((dt-new Date(from+'T00:00:00'))/86400000);const when=diff===0?'сегодня':diff===1?'завтра':'через '+diff+' '+pl(diff);
-  return `<div class="song" onclick="openDay('${e.date}')"><div><b>${e.title||'Выступление'}</b><i>${e.date.slice(8,10)}.${e.date.slice(5,7)} (${DOW[dt.getDay()]})${e.time?' • '+e.time:''}${e.user_name?' • '+e.user_name:''}${e.amount?' • '+fmt(e.amount):''}</i>${e.notes?'<i>📝 '+e.notes+'</i>':''}</div><span class="tag" style="color:var(--acc);border-color:var(--acc)">${when}</span></div>`;}).join('')||'<p class="muted">Пока ничего не запланировано. Нажми на дату в календаре и добавь 🟡 выступление.</p>';
+  return `<div class="song" onclick="openDay('${e.date}')"><div><b>${e.title||'Выступление'}</b><i>${e.date.slice(8,10)}.${e.date.slice(5,7)} (${DOW[dt.getDay()]})${e.time?' • '+e.time:''}${e.amount?' • '+fmt(e.amount):''}</i>${e.notes?'<i>📝 '+e.notes+'</i>':''}</div><span class="tag" style="color:var(--acc);border-color:var(--acc)">${when}</span></div>`;}).join('')||'<p class="muted">Пока ничего не запланировано. Нажми на дату в календаре и добавь 🟡 выступление.</p>';
+}
+
+/* ===== НАПОМИНАНИЯ ===== */
+function renderGigBar(){
+ const n=new Date(),today=dstr(n.getFullYear(),n.getMonth(),n.getDate()),tom=addDaysStr(today,1);
+ const gigs=events.filter(e=>e.type==='gig'&&(e.date===today||e.date===tom)).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
+ const bar=document.getElementById('gigbar');
+ if(!gigs.length){bar.style.display='none';gigBarDate='';return;}
+ const g=gigs[0];gigBarDate=g.date;
+ const when=g.date===today?'🎤 Сегодня':'🔔 Завтра';
+ bar.innerHTML=when+(g.time?' в '+g.time:'')+' — '+(g.title||'выступление')+(gigs.length>1?' (+'+(gigs.length-1)+')':'')+' · нажми';
+ bar.style.display='block';
+}
+function gigBarClick(){if(!gigBarDate)return;tab('cal');openDay(gigBarDate);}
+function openRemind(){
+ const n=new Date(),today=dstr(n.getFullYear(),n.getMonth(),n.getDate());
+ const gigs=events.filter(e=>e.type==='gig'&&e.date>=today).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')).slice(0,5);
+ document.getElementById('remindList').innerHTML=gigs.map(g=>`<div class="song" style="cursor:default"><div><b>${g.title||'Выступление'}</b><i>${g.date.slice(8,10)}.${g.date.slice(5,7)}${g.time?' • '+g.time:''}</i></div></div>`).join('')||'<p class="muted">Пока нет запланированных выступлений.</p>';
+ updateNotifUI();
+ document.getElementById('mRemind').classList.add('open');
+}
+function updateNotifUI(){
+ const s=document.getElementById('notifStatus'),b=document.getElementById('notifBtn');
+ if(!('Notification' in window)){b.style.display='none';s.textContent='Этот браузер не поддерживает уведомления — используй файл .ics, он надёжнее.';return;}
+ const p=Notification.permission;
+ b.style.display=p==='granted'?'none':'';
+ s.textContent=p==='granted'?'✅ Уведомления включены. Работают, пока приложение открыто. Для напоминаний при закрытом приложении — скачай .ics.':p==='denied'?'⚠️ Уведомления запрещены браузером. Разреши их в настройках сайта или используй .ics.':'Нажми кнопку, чтобы разрешить уведомления.';
+}
+async function enableNotif(){
+ if(!('Notification' in window))return alert('Этот браузер не поддерживает уведомления. Используй файл .ics — он надёжнее.');
+ const p=await Notification.requestPermission();
+ updateNotifUI();
+ if(p==='granted'){checkNotif();alert('Уведомления включены!\nПока приложение открыто, оно напомнит о завтрашнем выступлении.\nЧтобы напоминание пришло даже при закрытом приложении — скачай .ics и добавь в календарь телефона.');}
+ else if(p==='denied')alert('Уведомления запрещены. Разреши их в настройках браузера для этого сайта или используй .ics.');
+}
+async function fireNotif(title,body){
+ try{
+  if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg&&reg.showNotification){await reg.showNotification(title,{body,icon:'icon-192.png',badge:'icon-192.png',tag:'druzy-gig',requireInteraction:true});return;}}
+  new Notification(title,{body,icon:'icon-192.png'});
+ }catch(e){}
+}
+function checkNotif(){
+ if(!('Notification' in window)||Notification.permission!=='granted')return;
+ const n=new Date(),today=dstr(n.getFullYear(),n.getMonth(),n.getDate()),tom=addDaysStr(today,1);
+ const gigs=events.filter(e=>e.type==='gig'&&e.date===tom);
+ if(!gigs.length)return;
+ let sent={};try{sent=JSON.parse(localStorage.getItem('druzy_notif')||'{}');}catch(e){}
+ const fresh=gigs.filter(g=>sent[g.id]!==today);
+ if(!fresh.length)return;
+ const body=fresh.map(x=>(x.title||'Выступление')+(x.time?' в '+x.time:'')).join('\n');
+ fireNotif('🎤 Завтра выступление!',body);
+ fresh.forEach(x=>sent[x.id]=today);
+ try{localStorage.setItem('druzy_notif',JSON.stringify(sent));}catch(e){}
+}
+function icsEscape(s){return String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');}
+function downloadICS(){
+ const n=new Date(),today=dstr(n.getFullYear(),n.getMonth(),n.getDate());
+ const gigs=events.filter(e=>e.type==='gig'&&e.date>=today).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
+ if(!gigs.length)return alert('Нет будущих выступлений для экспорта.');
+ const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+ const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//DRUZY//Gigs//RU','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:ДРУЗЬЯ — выступления'];
+ gigs.forEach(g=>{
+  const d=g.date.replace(/-/g,'');
+  L.push('BEGIN:VEVENT','UID:druzy-gig-'+g.id+'@druzy','DTSTAMP:'+stamp);
+  if(g.time){const st=new Date(g.date+'T'+g.time+':00');const en=new Date(st);en.setHours(en.getHours()+3);
+   L.push('DTSTART:'+d+'T'+g.time.replace(':','')+'00','DTEND:'+ymd(en)+'T'+String(en.getHours()).padStart(2,'0')+String(en.getMinutes()).padStart(2,'0')+'00','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Завтра выступление','TRIGGER:-P1D','END:VALARM');}
+  else{const en=new Date(g.date+'T00:00:00');en.setDate(en.getDate()+1);
+   L.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+ymd(en),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Завтра выступление','TRIGGER:-PT9H','END:VALARM');}
+  L.push('SUMMARY:'+icsEscape('🎤 '+(g.title||'Выступление')),'LOCATION:'+icsEscape(g.title||''),'DESCRIPTION:'+icsEscape((g.notes||'')+(g.amount?'\nГонорар: '+g.amount+' ₽':'')),'END:VEVENT');
+ });
+ L.push('END:VCALENDAR');
+ dl('druzy-vystupleniya.ics',L.join('\r\n'),'text/calendar;charset=utf-8');
 }
 
 /* ===== АВТОГРАФИК ===== */
@@ -816,13 +916,14 @@ const MANIFEST_TXT=JSON.stringify({
  ]
 },null,1);
 const SW_TXT=`/* ДРУЗЬЯ: офлайн-кэш */
-const VER='druzy-v1';
+const VER='druzy-v2';
 const SHELL=VER+'-shell';
 const DATA=VER+'-data';
 const SCOPE=self.registration.scope;
 const PRE=[SCOPE,SCOPE+'index.html',SCOPE+'manifest.json',SCOPE+'icon-192.png',SCOPE+'icon-512.png','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://cdn.jsdelivr.net/npm/chart.js@4'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>Promise.all(PRE.map(u=>c.add(new Request(u,{mode:'cors'})).catch(()=>{})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==SHELL&&k!==DATA).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus' in c)return c.focus();}return clients.openWindow(SCOPE);}));});
 self.addEventListener('fetch',e=>{
  const req=e.request;
  if(req.method!=='GET')return;
@@ -870,6 +971,7 @@ const rb=document.getElementById('rBody');
 ['touchstart','wheel'].forEach(ev=>rb.addEventListener(ev,()=>{if(rAF)rPos=rb.scrollTop;},{passive:true}));
 rb.addEventListener('dblclick',rToggle);
 setOffline(offline);
+setInterval(()=>{if(document.visibilityState==='visible')checkNotif();},1800000);
 
 /* PWA: регистрация сервис-воркера */
 if('serviceWorker' in navigator){
