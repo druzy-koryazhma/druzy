@@ -1,11 +1,12 @@
 /* ДРУЗЬЯ: офлайн-кэш */
-const VER='druzy-v1';
+const VER='druzy-v2';
 const SHELL=VER+'-shell';
 const DATA=VER+'-data';
 const SCOPE=self.registration.scope;
 const PRE=[SCOPE,SCOPE+'index.html',SCOPE+'manifest.json',SCOPE+'icon-192.png',SCOPE+'icon-512.png','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://cdn.jsdelivr.net/npm/chart.js@4'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>Promise.all(PRE.map(u=>c.add(new Request(u,{mode:'cors'})).catch(()=>{})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==SHELL&&k!==DATA).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus' in c)return c.focus();}return clients.openWindow(SCOPE);}));});
 self.addEventListener('fetch',e=>{
  const req=e.request;
  if(req.method!=='GET')return;
