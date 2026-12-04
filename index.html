@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="night">
+<html lang="ru" data-style="classic" data-mode="dark" data-accent="gold">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,15 +8,19 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <style>
-:root,[data-theme="night"]{--bg:#0f1115;--card:#1a1e26;--text:#e8e6e3;--muted:#8a8f98;--acc:#f0b429;--border:#2a2f38;color-scheme:dark}
-[data-theme="ocean"]{--bg:#0b1626;--card:#122036;--text:#dce9f7;--muted:#7d93ad;--acc:#38bdf8;--border:#1d3050;color-scheme:dark}
-[data-theme="forest"]{--bg:#0d1712;--card:#15241b;--text:#d9f2e0;--muted:#7fa88c;--acc:#4ade80;--border:#1f3528;color-scheme:dark}
-[data-theme="sunset"]{--bg:#170f1f;--card:#241531;--text:#f3e0ff;--muted:#a887bd;--acc:#e879f9;--border:#372147;color-scheme:dark}
-[data-theme="light"]{--bg:#f4f5f7;--card:#ffffff;--text:#1c2026;--muted:#6b7280;--acc:#d97706;--border:#e2e5ea;color-scheme:light}
+:root{--bg:#0f1115;--card:#1a1e26;--text:#e8e6e3;--muted:#8a8f98;--acc:#f0b429;--border:#2a2f38;color-scheme:dark}
+[data-mode="light"]{color-scheme:light}
+[data-style="classic"][data-mode="light"]{--bg:#f4f5f7;--card:#ffffff;--text:#1c2026;--muted:#6b7280;--acc:#d97706;--border:#e2e5ea}
+[data-style="glass"][data-mode="dark"]{--bg:#0b1020;--card:rgba(255,255,255,.06);--text:#eef2ff;--muted:#9aa3b5;--border:rgba(255,255,255,.14)}
+[data-style="glass"][data-mode="light"]{--bg:#eef2fb;--card:rgba(255,255,255,.62);--text:#171c28;--muted:#5b6472;--acc:#d97706;--border:rgba(110,120,150,.25)}
+[data-style="neon"][data-mode="dark"]{--bg:#04060c;--card:#0a0f1a;--text:#e6f7ff;--muted:#7c8aa0;--border:#16233a}
+[data-style="neon"][data-mode="light"]{--bg:#f2f5fb;--card:#ffffff;--text:#0b1220;--muted:#5d6b82;--acc:#d97706;--border:#dfe6f2}
+[data-style="minimal"][data-mode="dark"]{--bg:#101214;--card:#16181c;--text:#e9eaec;--muted:#8b9096;--border:#26292e}
+[data-style="minimal"][data-mode="light"]{--bg:#fafafa;--card:#ffffff;--text:#111418;--muted:#667085;--acc:#d97706;--border:#e4e7ec}
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 18px rgba(0,0,0,.18)}
-header .logo{font-size:19px;font-weight:800;letter-spacing:.5px;background:linear-gradient(90deg,var(--acc),#ff8a3d);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+header .logo{font-size:19px;font-weight:800;letter-spacing:.5px;background:linear-gradient(90deg,var(--acc),color-mix(in srgb,var(--acc) 65%,#ffffff));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 header .logo span{-webkit-text-fill-color:var(--text);color:var(--text);font-weight:400;font-size:12px;display:block}
 header .who{font-size:13px;color:var(--muted)}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:var(--card);background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom)}
@@ -66,19 +70,24 @@ button.danger{background:#dc2626;color:#fff;border:none;border-radius:12px;paddi
 table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left}
 .income{color:#22c55e}.expense{color:#ef4444}
-.pill{display:inline-block;padding:5px 12px;border-radius:20px;font-size:12px;margin:2px;border:1px solid var(--border);cursor:pointer;background:var(--bg);transition:background .15s}
+.pill{display:inline-block;padding:5px 12px;border-radius:20px;font-size:12px;margin:2px;border:1px solid var(--border);cursor:pointer;background:var(--bg);transition:background .15s;text-align:center}
 .pill.on{background:var(--acc);color:#000;font-weight:700;border-color:var(--acc)}
 canvas{max-height:260px}
 .muted{color:var(--muted);font-size:13px}
 .stat{flex:1;min-width:130px;margin:0;padding:12px;box-shadow:none}
+.balbox{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;border-radius:14px;margin-bottom:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 16%,var(--bg)),var(--bg));border:1px solid color-mix(in srgb,var(--acc) 35%,var(--border))}
+.balbox b{font-size:24px;display:block;margin-top:2px}
+.balbox .ghost{flex:0 0 auto}
 .catrow{margin-bottom:9px}
 .catline{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;gap:8px}
 .catline b{white-space:nowrap}
 .catbar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden;border:1px solid var(--border)}
 .catbar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#ef4444);border-radius:6px}
 .themes{display:flex;gap:8px;flex-wrap:wrap}
-.th{width:52px;height:52px;border-radius:14px;border:2px solid var(--border);cursor:pointer;transition:transform .1s}
-.th:active{transform:scale(.92)}
+.th{flex:1;min-width:78px;border-radius:14px;border:2px solid var(--border);cursor:pointer;padding:8px;font-size:12px;text-align:center;color:var(--text);background:var(--bg);transition:transform .1s,border-color .15s}
+.th:active{transform:scale(.95)}
+.th.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent)}
+.pv{display:block;height:40px;border-radius:9px;margin-bottom:6px}
 #overlay{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
 #reader{position:fixed;inset:0;background:var(--bg);z-index:90;display:none;flex-direction:column}
 #reader.open{display:flex}
@@ -92,6 +101,30 @@ canvas{max-height:260px}
 .r-bot{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--border)}
 .r-bot .ghost,.r-bot .btn{flex:0 0 auto;padding:9px 12px}
 .r-bot input[type=range]{flex:1;min-width:60px}
+/* ===== СТИЛЬ: СТЕКЛО ===== */
+[data-style="glass"] body{background:radial-gradient(60vw 60vw at 10% 0%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 60%),radial-gradient(50vw 50vw at 90% 20%,rgba(139,92,246,.25),transparent 60%),radial-gradient(60vw 60vw at 50% 100%,rgba(56,189,248,.18),transparent 60%),var(--bg);background-attachment:fixed}
+[data-style="glass"] .card{border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.25);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+[data-style="glass"] header,[data-style="glass"] nav,[data-style="glass"] .mbox{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+[data-style="glass"] .mbox{border-radius:24px 24px 0 0}
+[data-style="glass"] input,[data-style="glass"] select,[data-style="glass"] textarea{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+/* ===== СТИЛЬ: НЕОН ===== */
+[data-style="neon"] .card{border-color:color-mix(in srgb,var(--acc) 35%,var(--border));box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 18%,transparent),0 0 26px color-mix(in srgb,var(--acc) 12%,transparent);border-radius:14px}
+[data-style="neon"] h2{text-shadow:0 0 14px color-mix(in srgb,var(--acc) 55%,transparent)}
+[data-style="neon"] button.btn{background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 45%,#d946ef));box-shadow:0 0 18px color-mix(in srgb,var(--acc) 45%,transparent)}
+[data-style="neon"] .cal-day.today{box-shadow:0 0 0 1px var(--acc),0 0 18px color-mix(in srgb,var(--acc) 55%,transparent)}
+[data-style="neon"] nav button.on{text-shadow:0 0 12px color-mix(in srgb,var(--acc) 60%,transparent)}
+/* ===== СТИЛЬ: МИНИМАЛ ===== */
+[data-style="minimal"] .card{box-shadow:none;border-radius:12px}
+[data-style="minimal"] header{box-shadow:none}
+[data-style="minimal"] nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card)}
+[data-style="minimal"] button.btn{background:var(--acc);box-shadow:none;border-radius:10px}
+[data-style="minimal"] .mbox{border-radius:14px}
+[data-style="minimal"] .cal-day{border-radius:8px}
+[data-style="minimal"] .balbox{background:var(--bg)}
+/* ===== АКЦЕНТНЫЕ ЦВЕТА ===== */
+[data-accent="blue"]{--acc:#38bdf8}
+[data-accent="green"]{--acc:#4ade80}
+[data-accent="pink"]{--acc:#e879f9}
 </style>
 </head>
 <body>
@@ -101,7 +134,7 @@ canvas{max-height:260px}
 <button class="btn" style="background:var(--card);color:var(--text);border:1px solid var(--border);box-shadow:none" onclick="setName('Дима')">Дима</button></div>
 </div></div>
 
-<header><div class="logo">🎤 ДРУЗЬЯ<span>кавер-группа • Коряжма</span></div><div class="who" id="whoami"></div></header>
+<header><div class="logo">🎤 ДРУЗЬЯ<span>кавер-группа</span></div><div class="who" id="whoami"></div></header>
 
 <nav>
 <button data-t="songs" class="on" onclick="tab('songs')">🎵<br>Песенник</button>
@@ -150,6 +183,10 @@ canvas{max-height:260px}
 </div>
 <div class="card">
 <h2>📊 Аналитика</h2>
+<div class="balbox">
+<div><div class="muted">💳 Остаток на счёте</div><b id="balanceVal">—</b><div class="muted" style="font-size:11px;margin-top:2px">Пересчитывается сам при добавлении доходов и расходов</div></div>
+<button class="ghost" onclick="editBalance()">✏️ Изменить</button>
+</div>
 <div class="row" style="margin-bottom:8px">
 <span class="pill on" data-p="week" onclick="setPeriod('week')">Неделя</span>
 <span class="pill" data-p="month" onclick="setPeriod('month')">Месяц</span>
@@ -181,21 +218,37 @@ canvas{max-height:260px}
 </div>
 <div class="cal-grid" id="calDows"></div>
 <div class="cal-grid" id="calGrid"></div>
-<p class="muted" style="margin-top:8px">🟡 выступление 🔵 день 🟣 ночь 🟠 отсыпной 🟢 выходной. Зелёная рамка — у обоих выходной 🎉</p>
-<button class="btn" style="width:100%;margin-top:10px" onclick="openCycle()">🔁 Заполнить график (сменный цикл)</button>
+<p class="muted" style="margin-top:8px">🟡 выступление 🔵 день 🟣 ночь 🟠 отсыпной 🟢 выходной 🏖 отпуск. Зелёная рамка — у обоих выходной или отпуск 🎉</p>
+<div class="row" style="margin-top:10px">
+<button class="btn" onclick="openCycle()">🔁 Заполнить график</button>
+<button class="btn" style="background:linear-gradient(135deg,#14b8a6,#0ea5e9);box-shadow:0 4px 14px rgba(20,184,166,.3)" onclick="openVac()">🏖 Отпуск</button>
 </div>
+</div>
+<div class="card"><h2>🎤 Ближайшие выступления</h2><p class="muted" style="margin-bottom:6px">На 30 дней вперёд</p><div id="upcoming"></div></div>
 </section>
 
 <!-- НАСТРОЙКИ -->
 <section id="tab-set" style="display:none">
-<div class="card"><h2>Тема оформления</h2>
-<div class="themes">
-<div class="th" style="background:#0f1115" onclick="setTheme('night')" title="Тёмная ночь"></div>
-<div class="th" style="background:#0b1626" onclick="setTheme('ocean')" title="Синий океан"></div>
-<div class="th" style="background:#0d1712" onclick="setTheme('forest')" title="Зелёный лес"></div>
-<div class="th" style="background:#170f1f" onclick="setTheme('sunset')" title="Фиолетовый закат"></div>
-<div class="th" style="background:#f4f5f7" onclick="setTheme('light')" title="Светлая"></div>
-</div></div>
+<div class="card"><h2>🎨 Тема оформления</h2>
+<div class="themes" id="styleRow">
+<div class="th" data-s="classic" onclick="setStyle('classic')"><i class="pv" style="background:linear-gradient(135deg,#2a2f38,#0f1115)"></i>Классика</div>
+<div class="th" data-s="glass" onclick="setStyle('glass')"><i class="pv" style="background:linear-gradient(135deg,#60a5fa,#a78bfa,#f472b6)"></i>Стекло</div>
+<div class="th" data-s="neon" onclick="setStyle('neon')"><i class="pv" style="background:linear-gradient(135deg,#22d3ee,#a855f7)"></i>Неон</div>
+<div class="th" data-s="minimal" onclick="setStyle('minimal')"><i class="pv" style="background:linear-gradient(135deg,#e5e7eb,#94a3b8)"></i>Минимал</div>
+</div>
+<p class="muted" style="margin:12px 0 6px">Режим:</p>
+<div class="row">
+<span class="pill" id="modeDark" onclick="setMode('dark')">🌙 Тёмная</span>
+<span class="pill" id="modeLight" onclick="setMode('light')">☀️ Светлая</span>
+</div>
+<p class="muted" style="margin:12px 0 6px">Акцентный цвет:</p>
+<div class="row" id="accRow">
+<span class="pill" data-a="gold" onclick="setAccent('gold')">🟡 Классический</span>
+<span class="pill" data-a="blue" onclick="setAccent('blue')">🔵 Синий</span>
+<span class="pill" data-a="green" onclick="setAccent('green')">🟢 Зелёный</span>
+<span class="pill" data-a="pink" onclick="setAccent('pink')">🩷 Розовый</span>
+</div>
+</div>
 <div class="card"><h2>Профиль</h2>
 <div class="row"><button class="ghost" onclick="setName('Влад')">Я Влад</button>
 <button class="ghost" onclick="setName('Дима')">Я Дима</button></div></div>
@@ -238,6 +291,7 @@ canvas{max-height:260px}
 <option value="night">🟣 Работа в ночь</option>
 <option value="rest">🟠 Отсыпной</option>
 <option value="off">🟢 Выходной</option>
+<option value="vac">🏖 Отпуск</option>
 </select>
 <select id="eUser"><option>Влад</option><option>Дима</option></select>
 </div>
@@ -277,6 +331,21 @@ canvas{max-height:260px}
 <button class="ghost" onclick="closeModal('mCycle')">Закрыть</button></div>
 </div></div>
 
+<!-- МОДАЛКА ОТПУСКА -->
+<div class="modal" id="mVac"><div class="mbox">
+<h2>🏖 Отпуск</h2>
+<p class="muted" style="margin-bottom:8px">Отметит отпуск на все дни периода. Выступления не трогаются.</p>
+<div class="row">
+<select id="vUser"><option>Влад</option><option>Дима</option><option value="both">Оба</option></select>
+<input id="vNote" placeholder="Комментарий (например: Сочи)">
+</div>
+<div class="row"><input type="date" id="vFrom"><input type="date" id="vTo"></div>
+<label class="muted" style="display:flex;align-items:center;gap:8px;margin:4px 0 10px"><input type="checkbox" id="vOver" checked style="width:auto;margin:0">Заменить смены (день/ночь/отсыпной/выходной) в эти дни на отпуск</label>
+<div class="row"><button class="btn" style="background:linear-gradient(135deg,#14b8a6,#0ea5e9);box-shadow:0 4px 14px rgba(20,184,166,.3)" onclick="runVac()">🏖 Отметить отпуск</button>
+<button class="danger" onclick="clearVac()">🧹 Удалить отпуск</button>
+<button class="ghost" onclick="closeModal('mVac')">Закрыть</button></div>
+</div></div>
+
 <!-- ЧТЕНИЕ ТЕКСТА НА ВЕСЬ ЭКРАН -->
 <div id="reader">
 <div class="r-top">
@@ -314,15 +383,29 @@ const FIN=[["2026-05-01",0,5000,"Студия","Студия оплата"],["20
 ["2026-10-01",0,5000,"Студия","Студия"],["2026-10-01",0,10000,"Оборудование","Свет"],["2026-10-02",0,3500,"Оборудование","Свет"],["2026-10-05",0,1499,"Оборудование","Сумка"],["2026-10-05",0,699,"Оборудование","682 дистрибьютер"],["2026-10-09",8500,1500,"Выступления","Крапива"],["2026-10-13",0,700,"Интернет","Интернет"],["2026-10-13",300,0,"Реклама","Реклама"],["2026-10-16",300,0,"Реклама","Реклама"],["2026-10-16",5000,0,"Выступления","Свадьба"],["2026-10-22",0,5000,"Прочее","Дима"],["2026-10-24",8000,1500,"Выступления","Морозовица"],["2026-10-26",900,0,"Реклама","Реклама"],["2026-10-27",0,2150,"Оборудование","AiBox"],
 ["2026-11-01",0,5000,"Студия","Студия"],["2026-11-06",0,999,"Оборудование","682 дистрибьютер"],["2026-11-10",0,700,"Интернет","Интернет"],["2026-11-13",5000,0,"Прочее","Дима"],["2026-11-21",5000,500,"Выступления","Маяковский"],["2026-11-28",1200,0,"Реклама","Реклама"],["2026-11-28",0,5000,"Прочее","Дима"],["2026-11-30",300,0,"Реклама","Реклама"]];
 
-const EVC={gig:"#f0b429",day:"#3b82f6",night:"#8b5cf6",rest:"#f97316",off:"#22c55e"};
-const EVN={gig:"Выступление",day:"Работа в день",night:"Работа в ночь",rest:"Отсыпной",off:"Выходной"};
+const EVC={gig:"#f0b429",day:"#3b82f6",night:"#8b5cf6",rest:"#f97316",off:"#22c55e",vac:"#14b8a6"};
+const EVN={gig:"Выступление",day:"Работа в день",night:"Работа в ночь",rest:"Отсыпной",off:"Выходной",vac:"Отпуск"};
 const fmt=n=>Number(n).toLocaleString('ru-RU')+' ₽';
+const fmtB=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽';
 const fd=d=>String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
 const norm=s=>(s||'').toLowerCase().replace(/[–—-]/g,'-').replace(/ё/g,'е').replace(/\s+/g,' ').trim();
 
 function setName(n){me=n;localStorage.setItem('druzy_me',n);document.getElementById('overlay').style.display='none';document.getElementById('whoami').textContent=n;db.from('users').select('name').then(({data})=>{if(!data.some(u=>u.name===n))db.from('users').insert({name:n});});}
-function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem('druzy_theme',t);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.body).backgroundColor;}
-document.documentElement.dataset.theme=localStorage.getItem('druzy_theme')||'night';
+
+/* ===== ТЕМЫ: стиль + режим + акцент ===== */
+function applyLook(){
+ const st=localStorage.getItem('druzy_style')||'classic',md=localStorage.getItem('druzy_mode')||'dark',ac=localStorage.getItem('druzy_accent')||'gold';
+ const r=document.documentElement;r.dataset.style=st;r.dataset.mode=md;r.dataset.accent=ac;
+ document.querySelectorAll('#styleRow .th').forEach(t=>t.classList.toggle('on',t.dataset.s===st));
+ const mdD=document.getElementById('modeDark'),mdL=document.getElementById('modeLight');
+ if(mdD)mdD.classList.toggle('on',md==='dark');if(mdL)mdL.classList.toggle('on',md==='light');
+ document.querySelectorAll('#accRow .pill').forEach(p=>p.classList.toggle('on',p.dataset.a===ac));
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.body).backgroundColor;
+ if(finances.length&&document.getElementById('tab-fin').style.display!=='none')drawFin();
+}
+function setStyle(s){localStorage.setItem('druzy_style',s);applyLook();}
+function setMode(m){localStorage.setItem('druzy_mode',m);applyLook();}
+function setAccent(a){localStorage.setItem('druzy_accent',a);applyLook();}
 
 function tab(t){document.querySelectorAll('main section').forEach(s=>s.style.display='none');document.getElementById('tab-'+t).style.display='block';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='fin')drawFin();if(t==='cal')renderCal();}
 
@@ -331,7 +414,8 @@ async function loadAll(){
  songs=s.data;finances=f.data;events=e.data;playlists=p.data;plSongs=ps.data;cats=c.data;
  if(!songs.length){const arr=SONGS.map(x=>{const i=x.indexOf(' - ');return i>0?{artist:x.slice(0,i),title:x.slice(i+3)}:{artist:'',title:x};});for(let i=0;i<arr.length;i+=50)await db.from('songs').insert(arr.slice(i,i+50));return loadAll();}
  if(!finances.length){await db.from('finances').insert(FIN.map(r=>({date:r[0],income:r[1],expense:r[2],category:r[3],comment:r[4],created_by:'система'})));return loadAll();}
- renderCats();renderPlaylists();renderArtists();renderSongs();renderCal();refreshReader();
+ if(!finances.some(x=>x.category===BAL_CAT)){const n=new Date();await db.from('finances').insert({date:dstr(n.getFullYear(),n.getMonth(),n.getDate()),income:0,expense:0,category:BAL_CAT,comment:'BAL:14112.03',created_by:'система'});return loadAll();}
+ renderCats();renderPlaylists();renderArtists();renderSongs();renderCal();renderBalance();renderUpcoming();refreshReader();
 }
 
 /* ===== ПЕСЕННИК ===== */
@@ -458,6 +542,24 @@ async function doImport(){
  alert(msg);loadAll();
 }
 
+/* ===== СЧЁТ (остаток в банке) ===== */
+const BAL_CAT='__balance__';
+const realFin=()=>finances.filter(x=>x.category!==BAL_CAT);
+function getAnchor(){let a=null;for(const x of finances)if(x.category===BAL_CAT&&(!a||x.id>a.id))a=x;return a;}
+function balance(){const a=getAnchor();if(!a)return null;const base=parseFloat(String(a.comment||'').replace('BAL:','').replace(',','.'))||0;const delta=finances.filter(x=>x.category!==BAL_CAT&&x.id>a.id).reduce((s,x)=>s+(+x.income)-(+x.expense),0);return base+delta;}
+function renderBalance(){const b=balance(),el=document.getElementById('balanceVal');if(b==null){el.textContent='—';return;}el.textContent=fmtB(b);el.style.color=b>=0?'#22c55e':'#ef4444';}
+async function editBalance(){
+ const cur=balance();
+ const v=prompt('Введи текущий остаток на счёте, ₽.\nДальше он будет пересчитываться сам при добавлении доходов и расходов.',cur!=null?cur.toFixed(2).replace('.',','):'14112,03');
+ if(v==null)return;
+ const n=parseFloat(v.replace(/\s/g,'').replace(',','.'));
+ if(isNaN(n))return alert('Не понял сумму. Пример: 14112,03');
+ const t=new Date();
+ await db.from('finances').delete().eq('category',BAL_CAT);
+ await db.from('finances').insert({date:dstr(t.getFullYear(),t.getMonth(),t.getDate()),income:0,expense:0,category:BAL_CAT,comment:'BAL:'+n,created_by:me||'система'});
+ await loadAll();
+}
+
 /* ===== ФИНАНСЫ ===== */
 function renderCats(){document.getElementById('fCat').innerHTML=cats.map(c=>`<option>${c.name}</option>`).join('');}
 async function addCat(){const n=document.getElementById('newCat').value.trim();if(!n)return;await db.from('categories').insert({name:n});document.getElementById('newCat').value='';loadAll();}
@@ -475,10 +577,11 @@ function rangeDays(){const now=new Date();let from,to=new Date(now.getFullYear()
  else{from=new Date(2000,0,1);}
  return[from,to];}
 function drawFin(){
- const[from,to]=rangeDays();const f=finances.filter(x=>new Date(x.date)>=from&&new Date(x.date)<=to);
+ const[from,to]=rangeDays();const f=realFin().filter(x=>new Date(x.date)>=from&&new Date(x.date)<=to);
  const inc=f.reduce((s,x)=>s+ +x.income,0),exp=f.reduce((s,x)=>s+ +x.expense,0);
  const gigRows=f.filter(x=>+x.income>0&&x.category==='Выступления');
  const gigSum=gigRows.reduce((s,x)=>s+ +x.income,0);
+ renderBalance();
  document.getElementById('finRange').textContent='Период: '+fd(from)+' — '+fd(to)+(period==='pick'?' · выбранный месяц':'');
  document.getElementById('finSummary').innerHTML=
  `<div class="card stat"><div class="muted">Доходы</div><b class="income" style="font-size:18px">${fmt(inc)}</b></div>
@@ -514,14 +617,24 @@ function renderCal(){
  const first=new Date(calY,calM,1),shift=(first.getDay()+6)%7,days=new Date(calY,calM+1,0).getDate(),today=dstr(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());
  let html='';for(let i=0;i<shift;i++)html+='<div></div>';
  for(let d=1;d<=days;d++){const ds=dstr(calY,calM,d);const ev=events.filter(e=>e.date===ds);
-  const offs=['Влад','Дима'].map(u=>ev.some(e=>e.type==='off'&&e.user_name===u));
-  html+=`<div class="cal-day ${ds===today?'today':''} ${offs[0]&&offs[1]?'both':''}" onclick="openDay('${ds}')"><div class="d">${d}</div>${ev.slice(0,3).map(e=>`<div class="evt" style="background:${EVC[e.type]}">${e.type==='gig'?(e.title||'🎤'):e.user_name[0]}</div>`).join('')}${ev.length>3?'<div class="d">+'+(ev.length-3)+'</div>':''}</div>`;}
+  const offs=['Влад','Дима'].map(u=>ev.some(e=>(e.type==='off'||e.type==='vac')&&e.user_name===u));
+  html+=`<div class="cal-day ${ds===today?'today':''} ${offs[0]&&offs[1]?'both':''}" onclick="openDay('${ds}')"><div class="d">${d}</div>${ev.slice(0,3).map(e=>`<div class="evt" style="background:${EVC[e.type]}">${e.type==='gig'?(e.title||'🎤'):e.type==='vac'?'🏖'+e.user_name[0]:e.user_name[0]}</div>`).join('')}${ev.length>3?'<div class="d">+'+(ev.length-3)+'</div>':''}</div>`;}
  document.getElementById('calGrid').innerHTML=html;
 }
 function openDay(ds){curDay=ds;document.getElementById('dayTitle').textContent=ds.slice(8,10)+'.'+ds.slice(5,7)+'.'+ds.slice(0,4);renderDayEvents();document.getElementById('mDay').classList.add('open');}
 function renderDayEvents(){const ev=events.filter(e=>e.date===curDay);document.getElementById('dayEvents').innerHTML=ev.map(e=>`<div class="song"><div><b style="color:${EVC[e.type]}">${EVN[e.type]}</b> ${e.user_name||''}<br><i>${e.title||''} ${e.time?'• '+e.time:''} ${e.amount?fmt(e.amount):''}</i>${e.notes?'<br><i>📝 '+e.notes+'</i>':''}</div><button class="danger" style="padding:4px 8px" onclick="delEvent(${e.id})">×</button></div>`).join('')||'<p class="muted">Пусто</p>';}
 async function addEvent(){const t=document.getElementById('eType').value;if(t==='gig'&&!document.getElementById('eTitle').value.trim())return alert('Укажи место выступления');await db.from('calendar').insert({date:curDay,type:t,title:document.getElementById('eTitle').value,time:document.getElementById('eTime').value,amount:+document.getElementById('eAmount').value||null,notes:document.getElementById('eNotes').value,user_name:document.getElementById('eUser').value});document.getElementById('eTitle').value='';document.getElementById('eAmount').value='';document.getElementById('eNotes').value='';renderDayEvents();loadAll();}
 async function delEvent(id){await db.from('calendar').delete().eq('id',id);renderDayEvents();loadAll();}
+
+/* ===== БЛИЖАЙШИЕ ВЫСТУПЛЕНИЯ (30 дней) ===== */
+function renderUpcoming(){
+ const n=new Date(),from=dstr(n.getFullYear(),n.getMonth(),n.getDate()),to=addDaysStr(from,30);
+ const DOW=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+ const gigs=events.filter(e=>e.type==='gig'&&e.date>=from&&e.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''));
+ const pl=d=>d%10===1&&d%100!==11?'день':(d%10>=2&&d%10<=4&&(d%100<12||d%100>14)?'дня':'дней');
+ document.getElementById('upcoming').innerHTML=gigs.map(e=>{const dt=new Date(e.date+'T00:00:00');const diff=Math.round((dt-new Date(from+'T00:00:00'))/86400000);const when=diff===0?'сегодня':diff===1?'завтра':'через '+diff+' '+pl(diff);
+  return `<div class="song" onclick="openDay('${e.date}')"><div><b>${e.title||'Выступление'}</b><i>${e.date.slice(8,10)}.${e.date.slice(5,7)} (${DOW[dt.getDay()]})${e.time?' • '+e.time:''}${e.user_name?' • '+e.user_name:''}${e.amount?' • '+fmt(e.amount):''}</i>${e.notes?'<i>📝 '+e.notes+'</i>':''}</div><span class="tag" style="color:var(--acc);border-color:var(--acc)">${when}</span></div>`;}).join('')||'<p class="muted">Пока ничего не запланировано. Нажми на дату в календаре и добавь 🟡 выступление.</p>';
+}
 
 /* ===== АВТОГРАФИК: два цикла по 4 дня ===== */
 const CYCLES={
@@ -563,7 +676,7 @@ async function clearCycle(){
  const from=document.getElementById('cFrom').value,to=document.getElementById('cTo').value;
  if(!from||!to)return alert('Укажи обе даты');
  if(to<from)return alert('Дата окончания раньше даты начала');
- if(!confirm('Удалить все смены (день/ночь/отсыпной/выходной) у: '+users.join(', ')+'\nс '+from+' по '+to+'?\nВыступления останутся.'))return;
+ if(!confirm('Удалить все смены (день/ночь/отсыпной/выходной) у: '+users.join(', ')+'\nс '+from+' по '+to+'?\nВыступления и отпуск останутся.'))return;
  for(const u of users)await db.from('calendar').delete().in('type',CYCLE_TYPES).eq('user_name',u).gte('date',from).lte('date',to);
  await loadAll();alert('Смены очищены');
 }
@@ -577,16 +690,48 @@ async function repeatFromDay(){
  await loadAll();renderDayEvents();alert('Готово! Добавлено смен: '+k);
 }
 
+/* ===== ОТПУСК ===== */
+function openVac(){const n=new Date();const f=dstr(n.getFullYear(),n.getMonth(),n.getDate());document.getElementById('vFrom').value=f;document.getElementById('vTo').value=addDaysStr(f,13);document.getElementById('mVac').classList.add('open');}
+async function runVac(){
+ const uv=document.getElementById('vUser').value,users=uv==='both'?['Влад','Дима']:[uv];
+ const from=document.getElementById('vFrom').value,to=document.getElementById('vTo').value;
+ if(!from||!to)return alert('Укажи обе даты');
+ if(to<from)return alert('Дата окончания раньше даты начала');
+ const days=Math.round((new Date(to+'T00:00:00')-new Date(from+'T00:00:00'))/86400000)+1;
+ if(days>400)return alert('Максимум 400 дней за один раз');
+ const note=document.getElementById('vNote').value,over=document.getElementById('vOver').checked;
+ if(!confirm('Отметить отпуск: '+users.join(', ')+'\nс '+from+' по '+to+' ('+days+' дн.)'+(over?'\nСмены в эти дни будут заменены на отпуск.':'')))return;
+ if(over){
+  for(const u of users)await db.from('calendar').delete().in('type',CYCLE_TYPES).eq('user_name',u).gte('date',from).lte('date',to);
+  events=events.filter(e=>!(users.includes(e.user_name)&&CYCLE_TYPES.includes(e.type)&&e.date>=from&&e.date<=to));
+ }
+ const has=new Set(events.filter(e=>e.type==='vac'&&users.includes(e.user_name)).map(e=>e.date+'|'+e.user_name));
+ const rows=[];
+ for(let i=0;i<days;i++){const ds=addDaysStr(from,i);for(const u of users)if(!has.has(ds+'|'+u))rows.push({date:ds,type:'vac',title:'',time:null,amount:null,notes:note,user_name:u});}
+ for(let i=0;i<rows.length;i+=100){const{error}=await db.from('calendar').insert(rows.slice(i,i+100));if(error)return alert('Ошибка записи: '+error.message);}
+ closeModal('mVac');await loadAll();alert('Готово! Дней отпуска добавлено: '+rows.length);
+}
+async function clearVac(){
+ const uv=document.getElementById('vUser').value,users=uv==='both'?['Влад','Дима']:[uv];
+ const from=document.getElementById('vFrom').value,to=document.getElementById('vTo').value;
+ if(!from||!to)return alert('Укажи обе даты');
+ if(to<from)return alert('Дата окончания раньше даты начала');
+ if(!confirm('Удалить отпуск у: '+users.join(', ')+'\nс '+from+' по '+to+'?'))return;
+ for(const u of users)await db.from('calendar').delete().eq('type','vac').eq('user_name',u).gte('date',from).lte('date',to);
+ await loadAll();alert('Отпуск удалён');
+}
+
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
 
 /* старт */
+(function(){if(!localStorage.getItem('druzy_style')){const old=localStorage.getItem('druzy_theme')||'night';localStorage.setItem('druzy_style','classic');localStorage.setItem('druzy_mode',old==='light'?'light':'dark');localStorage.setItem('druzy_accent',old==='ocean'?'blue':old==='forest'?'green':old==='sunset'?'pink':'gold');}})();
+applyLook();
 document.getElementById('rText').style.fontSize=(localStorage.getItem('druzy_rfs')||22)+'px';
 document.getElementById('rSpeed').value=localStorage.getItem('druzy_rspeed')||40;
 const rb=document.getElementById('rBody');
 ['touchstart','wheel'].forEach(ev=>rb.addEventListener(ev,()=>{if(rAF)rPos=rb.scrollTop;},{passive:true}));
 rb.addEventListener('dblclick',rToggle);
-const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=getComputedStyle(document.body).backgroundColor;
 
 /* realtime */
 db.channel('rt').on('postgres_changes',{event:'*',schema:'public'},()=>loadAll()).subscribe();
