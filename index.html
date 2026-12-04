@@ -86,6 +86,14 @@ canvas{max-height:260px}
 .balbox{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;border-radius:14px;margin-bottom:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 16%,var(--bg)),var(--bg));border:1px solid color-mix(in srgb,var(--acc) 35%,var(--border))}
 .balbox b{font-size:24px;display:block;margin-top:2px}
 .balbox .ghost{flex:0 0 auto}
+.goalbox{padding:14px;border-radius:14px;margin-bottom:12px;background:color-mix(in srgb,var(--acc) 7%,var(--bg));border:1px solid color-mix(in srgb,var(--acc) 22%,var(--border))}
+.goalhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.goalhead>div{flex:1;min-width:0}
+.goalhead b{font-size:16px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goalhead .ghost{flex:0 0 auto}
+.goalbar{height:12px;background:var(--bg);border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.goalbar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),color-mix(in srgb,var(--acc) 55%,#22c55e));border-radius:8px;transition:width .4s ease}
+.goalnums{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-top:6px;gap:8px}
 .catrow{margin-bottom:9px}
 .catline{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;gap:8px}
 .catline b{white-space:nowrap}
@@ -124,6 +132,7 @@ canvas{max-height:260px}
 [data-style="neon"] button.btn{background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 45%,#d946ef));box-shadow:0 0 18px color-mix(in srgb,var(--acc) 45%,transparent)}
 [data-style="neon"] .cal-day.today{box-shadow:0 0 0 1px var(--acc),0 0 18px color-mix(in srgb,var(--acc) 55%,transparent)}
 [data-style="neon"] nav button.on{text-shadow:0 0 12px color-mix(in srgb,var(--acc) 60%,transparent)}
+[data-style="neon"] .goalbox{box-shadow:0 0 18px color-mix(in srgb,var(--acc) 10%,transparent)}
 /* ===== СТИЛЬ: МИНИМАЛ ===== */
 [data-style="minimal"] .card{box-shadow:none;border-radius:12px}
 [data-style="minimal"] header{box-shadow:none}
@@ -132,6 +141,7 @@ canvas{max-height:260px}
 [data-style="minimal"] .mbox{border-radius:14px}
 [data-style="minimal"] .cal-day{border-radius:8px}
 [data-style="minimal"] .balbox{background:var(--bg)}
+[data-style="minimal"] .goalbox{background:var(--bg)}
 /* ===== АКЦЕНТНЫЕ ЦВЕТА ===== */
 [data-accent="blue"]{--acc:#38bdf8}
 [data-accent="green"]{--acc:#4ade80}
@@ -192,6 +202,7 @@ canvas{max-height:260px}
 <div><div class="muted">💳 Остаток на счёте</div><b id="balanceVal">—</b><div class="muted" style="font-size:11px;margin-top:2px">Пересчитывается сам при добавлении доходов и расходов</div></div>
 <button class="ghost" onclick="editBalance()">✏️ Изменить</button>
 </div>
+<div class="goalbox" id="goalBox"></div>
 <div class="row" style="margin-bottom:8px">
 <span class="pill on" data-p="week" onclick="setPeriod('week')">Неделя</span>
 <span class="pill" data-p="month" onclick="setPeriod('month')">Месяц</span>
@@ -291,6 +302,17 @@ canvas{max-height:260px}
 <div class="row"><input id="newCat" placeholder="Новая категория"><button class="ghost" onclick="addCat()">＋ категорию</button></div>
 <div class="row"><button class="btn" onclick="addFin()">💾 Сохранить</button>
 <button class="ghost" onclick="closeModal('mFin')">Закрыть</button></div>
+</div></div>
+
+<!-- МОДАЛКА ЦЕЛИ -->
+<div class="modal" id="mGoal"><div class="mbox">
+<h2>🎯 Цель накопления</h2>
+<p class="muted" style="margin-bottom:8px">Прогресс считается так: <b>остаток на счёте − резерв</b>. Резерв — сумма, которую не трогаем (по умолчанию 6000 ₽).</p>
+<input id="gName" placeholder="Название цели (например: Колонка JBL)">
+<div class="row"><input type="number" id="gAmount" placeholder="Сумма цели, ₽"><input type="number" id="gReserve" placeholder="Резерв, ₽" value="6000"></div>
+<div class="row"><button class="btn" onclick="saveGoal()">💾 Сохранить</button>
+<button class="danger" onclick="delGoal()">🗑 Удалить цель</button>
+<button class="ghost" onclick="closeModal('mGoal')">Закрыть</button></div>
 </div></div>
 
 <!-- МОДАЛКА ПЕСНИ (редактирование) -->
@@ -445,6 +467,7 @@ const EVN={gig:"Выступление",day:"Работа в день",night:"Р
 const fmt=n=>Number(n).toLocaleString('ru-RU')+' ₽';
 const fmtB=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽';
 const fd=d=>String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>(s||'').toLowerCase().replace(/[–—-]/g,'-').replace(/ё/g,'е').replace(/\s+/g,' ').trim();
 
 /* ===== ОФЛАЙН ===== */
@@ -475,7 +498,7 @@ function setAccent(a){localStorage.setItem('druzy_accent',a);applyLook();}
 
 function tab(t){document.querySelectorAll('main section').forEach(s=>s.style.display='none');document.getElementById('tab-'+t).style.display='block';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.getElementById('fabFin').style.display=t==='fin'?'flex':'none';if(t==='fin')drawFin();if(t==='cal')renderCal();}
 
-function renderAll(){renderCats();renderPlaylists();renderArtists();renderSongs();renderCal();renderBalance();renderUpcoming();renderGigBar();refreshReader();checkNotif();}
+function renderAll(){renderCats();renderPlaylists();renderArtists();renderSongs();renderCal();renderBalance();renderGoal();renderUpcoming();renderGigBar();refreshReader();checkNotif();}
 async function loadAll(){
  const [s,f,e,p,ps,c]=await Promise.all([db.from('songs').select('*'),db.from('finances').select('*'),db.from('calendar').select('*'),db.from('playlists').select('*'),db.from('playlist_songs').select('*'),db.from('categories').select('*')]);
  if(!s.data||!f.data||!e.data||!p.data||!ps.data||!c.data){
@@ -621,11 +644,13 @@ async function doImport(){
  alert(msg);loadAll();
 }
 
-/* ===== СЧЁТ ===== */
+/* ===== СЧЁТ И ЦЕЛЬ ===== */
 const BAL_CAT='__balance__';
-const realFin=()=>finances.filter(x=>x.category!==BAL_CAT);
+const GOAL_CAT='__goal__';
+const isSys=x=>x.category===BAL_CAT||x.category===GOAL_CAT;
+const realFin=()=>finances.filter(x=>!isSys(x));
 function getAnchor(){let a=null;for(const x of finances)if(x.category===BAL_CAT&&(!a||x.id>a.id))a=x;return a;}
-function balance(){const a=getAnchor();if(!a)return null;const base=parseFloat(String(a.comment||'').replace('BAL:','').replace(',','.'))||0;const delta=finances.filter(x=>x.category!==BAL_CAT&&x.id>a.id).reduce((s,x)=>s+(+x.income)-(+x.expense),0);return base+delta;}
+function balance(){const a=getAnchor();if(!a)return null;const base=parseFloat(String(a.comment||'').replace('BAL:','').replace(',','.'))||0;const delta=finances.filter(x=>!isSys(x)&&x.id>a.id).reduce((s,x)=>s+(+x.income)-(+x.expense),0);return base+delta;}
 function renderBalance(){const b=balance(),el=document.getElementById('balanceVal');if(b==null){el.textContent='—';return;}el.textContent=fmtB(b);el.style.color=b>=0?'#22c55e':'#ef4444';}
 async function editBalance(){
  if(guard())return;
@@ -638,6 +663,51 @@ async function editBalance(){
  await db.from('finances').delete().eq('category',BAL_CAT);
  await db.from('finances').insert({date:dstr(t.getFullYear(),t.getMonth(),t.getDate()),income:0,expense:0,category:BAL_CAT,comment:'BAL:'+n,created_by:me||'система'});
  await loadAll();
+}
+function getGoal(){
+ let row=null;for(const x of finances)if(x.category===GOAL_CAT&&(!row||x.id>row.id))row=x;
+ if(!row)return null;
+ try{const j=JSON.parse(String(row.comment||'').replace(/^GOAL:/,''));if(!j||!(+j.a>0))return null;return {n:j.n||'Цель',a:+j.a,r:j.r!=null?+j.r:6000};}catch(e){return null;}
+}
+function renderGoal(){
+ const box=document.getElementById('goalBox');if(!box)return;
+ const g=getGoal(),b=balance();
+ if(!g){box.innerHTML='<div class="goalhead"><div><div class="muted">🎯 Цель накопления</div><b>Не задана</b></div><button class="ghost" onclick="openGoal()">＋ Задать</button></div><p class="muted" style="font-size:11px">Например: «Колонка JBL» — 30 000 ₽. Прогресс считается от остатка на счёте минус резерв 6000 ₽.</p>';return;}
+ const avail=(b==null?0:b)-g.r;
+ const pct=Math.max(0,Math.min(100,Math.round(avail/g.a*100)));
+ const left=Math.max(0,g.a-avail);
+ const done=avail>=g.a;
+ box.innerHTML='<div class="goalhead"><div><div class="muted">🎯 Цель накопления</div><b>'+esc(g.n)+'</b></div><button class="ghost" onclick="openGoal()">✏️</button></div>'
+ +'<div class="goalbar"><i style="width:'+pct+'%;'+(done?'background:linear-gradient(90deg,#22c55e,#4ade80)':'')+'"></i></div>'
+ +'<div class="goalnums"><span>'+fmt(Math.max(0,avail))+' из '+fmt(g.a)+'</span><b style="color:'+(done?'#22c55e':'var(--acc)')+'">'+(done?'🎉 Готово!':pct+'%')+'</b></div>'
+ +'<p class="muted" style="font-size:11px;margin-top:4px">'+(done?'Цель достигнута — можно покупать! 🎉':'Осталось накопить: '+fmt(left))+' · считается от остатка минус '+fmt(g.r)+'</p>';
+}
+function openGoal(){
+ const g=getGoal();
+ document.getElementById('gName').value=g?g.n:'';
+ document.getElementById('gAmount').value=g?g.a:'';
+ document.getElementById('gReserve').value=g?g.r:6000;
+ document.getElementById('mGoal').classList.add('open');
+}
+async function saveGoal(){
+ if(guard())return;
+ const n=document.getElementById('gName').value.trim();
+ const a=parseFloat(document.getElementById('gAmount').value.replace(',','.'));
+ let r=parseFloat(document.getElementById('gReserve').value.replace(',','.'));
+ if(!n)return alert('Введи название цели');
+ if(!(a>0))return alert('Введи сумму цели больше нуля');
+ if(isNaN(r)||r<0)r=6000;
+ const t=new Date();
+ await db.from('finances').delete().eq('category',GOAL_CAT);
+ await db.from('finances').insert({date:dstr(t.getFullYear(),t.getMonth(),t.getDate()),income:0,expense:0,category:GOAL_CAT,comment:'GOAL:'+JSON.stringify({n:n,a:a,r:r}),created_by:me||'система'});
+ closeModal('mGoal');await loadAll();
+}
+async function delGoal(){
+ if(guard())return;
+ if(!getGoal())return closeModal('mGoal');
+ if(!confirm('Удалить цель?'))return;
+ await db.from('finances').delete().eq('category',GOAL_CAT);
+ closeModal('mGoal');await loadAll();
 }
 
 /* ===== ФИНАНСЫ ===== */
@@ -662,7 +732,7 @@ function drawFin(){
  const inc=f.reduce((s,x)=>s+ +x.income,0),exp=f.reduce((s,x)=>s+ +x.expense,0);
  const gigRows=f.filter(x=>+x.income>0&&x.category==='Выступления');
  const gigSum=gigRows.reduce((s,x)=>s+ +x.income,0);
- renderBalance();
+ renderBalance();renderGoal();
  document.getElementById('finRange').textContent='Период: '+fd(from)+' — '+fd(to)+(period==='pick'?' · выбранный месяц':'');
  document.getElementById('finSummary').innerHTML=
  `<div class="card stat"><div class="muted">Доходы</div><b class="income" style="font-size:18px">${fmt(inc)}</b></div>
@@ -977,6 +1047,7 @@ const rb=document.getElementById('rBody');
 ['touchstart','wheel'].forEach(ev=>rb.addEventListener(ev,()=>{if(rAF)rPos=rb.scrollTop;},{passive:true}));
 rb.addEventListener('dblclick',rToggle);
 setOffline(offline);
+renderGoal();
 setInterval(()=>{if(document.visibilityState==='visible')checkNotif();},1800000);
 
 /* PWA: регистрация сервис-воркера */
