@@ -61,7 +61,7 @@ button.danger{background:#dc2626;color:#fff;border:none;border-radius:12px;paddi
 @media(min-width:700px){.modal{align-items:center}.mbox{border-radius:20px;max-height:85vh}}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal-dow{text-align:center;font-size:11px;color:var(--muted);padding:4px 0}
-.cal-day{min-height:64px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:4px;font-size:11px;cursor:pointer;position:relative;transition:transform .1s}
+.cal-day{height:86px;overflow:hidden;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:4px;font-size:11px;cursor:pointer;position:relative;transition:transform .1s}
 .cal-day:active{transform:scale(.96)}
 .cal-day.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 12px color-mix(in srgb,var(--acc) 35%,transparent)}
 .cal-day.both{outline:2px solid #22c55e;outline-offset:-2px}
@@ -83,6 +83,7 @@ canvas{max-height:260px}
 .catline b{white-space:nowrap}
 .catbar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden;border:1px solid var(--border)}
 .catbar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#ef4444);border-radius:6px}
+.catbar i.inc{background:linear-gradient(90deg,#22c55e,#4ade80)}
 .themes{display:flex;gap:8px;flex-wrap:wrap}
 .th{flex:1;min-width:78px;border-radius:14px;border:2px solid var(--border);cursor:pointer;padding:8px;font-size:12px;text-align:center;color:var(--text);background:var(--bg);transition:transform .1s,border-color .15s}
 .th:active{transform:scale(.95)}
@@ -201,6 +202,9 @@ canvas{max-height:260px}
 <p class="muted" id="finRange" style="margin:8px 0 10px"></p>
 <div class="row" id="finSummary"></div>
 <canvas id="chartBar" style="margin-top:12px"></canvas>
+<p class="muted" style="margin:14px 0 6px">Доходы по категориям:</p>
+<div id="catBarsInc"></div>
+<canvas id="chartPieInc" style="margin-top:10px;max-height:220px"></canvas>
 <p class="muted" style="margin:14px 0 6px">Расходы по категориям:</p>
 <div id="catBars"></div>
 <canvas id="chartPie" style="margin-top:10px"></canvas>
@@ -282,8 +286,9 @@ canvas{max-height:260px}
 <!-- МОДАЛКА ДНЯ -->
 <div class="modal" id="mDay"><div class="mbox">
 <h2 id="dayTitle">День</h2>
+<p class="muted" style="margin-bottom:6px">✏️ — изменить запись, × — удалить.</p>
 <div id="dayEvents"></div>
-<div class="card" style="margin-top:10px">
+<div class="card" style="margin-top:10px" id="eForm">
 <div class="row">
 <select id="eType">
 <option value="gig">🟡 Выступление</option>
@@ -295,6 +300,7 @@ canvas{max-height:260px}
 </select>
 <select id="eUser"><option>Влад</option><option>Дима</option></select>
 </div>
+<input type="date" id="eDate" title="Дата записи (можно перенести на другой день)">
 <input id="eTitle" placeholder="Место / название">
 <div class="row"><input id="eTime" type="time"><input id="eAmount" type="number" placeholder="Гонорар, ₽"></div>
 <input id="eNotes" placeholder="Заметки (контакт, адрес...)">
@@ -307,7 +313,8 @@ canvas{max-height:260px}
 </div>
 <button class="ghost" style="width:100%;margin-top:8px" onclick="repeatFromDay()">🔁 Повторять выбранный график от этого дня</button>
 <p class="muted" style="margin:6px 0 8px">Первая смена — из списка типа выше, человек — из списка справа. Занятые дни пропускаются, цикл не сбивается.</p>
-<div class="row"><button class="btn" onclick="addEvent()">Добавить</button>
+<div class="row"><button class="btn" id="eSubmit" onclick="addEvent()">Добавить</button>
+<button class="ghost" id="eCancel" style="display:none" onclick="resetEventForm()">Отмена</button>
 <button class="ghost" onclick="closeModal('mDay')">Закрыть</button></div>
 </div>
 </div></div>
@@ -369,7 +376,7 @@ const SB_KEY='sb_publishable_gjqnlaq4JL6PUyBi4gMbwg_rHhIJtnH';
 const db=supabase.createClient(SB_URL,SB_KEY);
 let me=localStorage.getItem('druzy_me')||'';
 let songs=[],finances=[],events=[],playlists=[],plSongs=[],cats=[];
-let letter='Все',curSong=null,curDay='',period='week',pickYM='',calY,calM,chartB,chartP;
+let letter='Все',curSong=null,curDay='',period='week',pickYM='',calY,calM,chartB,chartP,chartPI,editId=null;
 let onlyText=false,rId=null,rAF=null,rPos=0,rLast=0,wakeLock=null;
 let localOpens=JSON.parse(localStorage.getItem('druzy_opens')||'{}');
 
@@ -588,14 +595,19 @@ function drawFin(){
  <div class="card stat"><div class="muted">Расходы</div><b class="expense" style="font-size:18px">${fmt(exp)}</b></div>
  <div class="card stat"><div class="muted">Итог</div><b style="font-size:18px;color:${inc-exp>=0?'#22c55e':'#ef4444'}">${fmt(inc-exp)}</b></div>
  <div class="card stat"><div class="muted">Выступления</div><b style="font-size:18px">${gigRows.length}</b><div class="muted" style="font-size:11px">${gigRows.length?'в среднем '+fmt(Math.round(gigSum/gigRows.length)):''}</div></div>`;
- const css=getComputedStyle(document.documentElement),tick=(css.getPropertyValue('--muted')||'#999').trim();
+ const css=getComputedStyle(document.documentElement),tick=(css.getPropertyValue('--muted')||'#999').trim(),acc=(css.getPropertyValue('--acc')||'#f0b429').trim();
  const byMonth=(to-from)/86400000>62;
  const byKey={};f.forEach(x=>{const k=byMonth?x.date.slice(0,7):x.date;byKey[k]=byKey[k]||{i:0,e:0};byKey[k].i+= +x.income;byKey[k].e+= +x.expense;});
  const keys=Object.keys(byKey).sort();
  const MS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
  const lbl=k=>k.length===7?MS[+k.slice(5,7)-1]+' '+k.slice(2,4):k.slice(8,10)+'.'+k.slice(5,7);
  if(chartB)chartB.destroy();
- chartB=new Chart(document.getElementById('chartBar'),{type:'bar',data:{labels:keys.map(lbl),datasets:[{label:'Доход',data:keys.map(k=>byKey[k].i),backgroundColor:'#22c55e',borderRadius:5},{label:'Расход',data:keys.map(k=>byKey[k].e),backgroundColor:'#ef4444',borderRadius:5}]},options:{responsive:true,plugins:{legend:{labels:{color:tick}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.parsed.y)}}},scales:{x:{ticks:{color:tick},grid:{display:false}},y:{ticks:{color:tick},grid:{color:'rgba(128,128,128,.15)'}}}}});
+ chartB=new Chart(document.getElementById('chartBar'),{type:'bar',data:{labels:keys.map(lbl),datasets:[{label:'Доход',data:keys.map(k=>byKey[k].i),backgroundColor:'#22c55e',borderRadius:5},{label:'Расход',data:keys.map(k=>byKey[k].e),backgroundColor:'#ef4444',borderRadius:5},{type:'line',label:'Итог',data:keys.map(k=>byKey[k].i-byKey[k].e),borderColor:acc,backgroundColor:acc,borderWidth:2,tension:.3,pointRadius:3}]},options:{responsive:true,plugins:{legend:{labels:{color:tick}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.parsed.y)}}},scales:{x:{ticks:{color:tick},grid:{display:false}},y:{ticks:{color:tick},grid:{color:'rgba(128,128,128,.15)'}}}}});
+ const byCatInc={};f.filter(x=>x.income>0).forEach(x=>{byCatInc[x.category||'Без категории']=(byCatInc[x.category||'Без категории']||0)+ +x.income;});
+ const catListInc=Object.entries(byCatInc).sort((a,b)=>b[1]-a[1]);
+ document.getElementById('catBarsInc').innerHTML=catListInc.map(([c,v])=>{const p=inc?Math.round(v/inc*100):0;return `<div class="catrow"><div class="catline"><span>${c}</span><b class="income">${fmt(v)} · ${p}%</b></div><div class="catbar"><i class="inc" style="width:${p}%"></i></div></div>`;}).join('')||'<p class="muted">Доходов за период нет</p>';
+ if(chartPI)chartPI.destroy();
+ chartPI=new Chart(document.getElementById('chartPieInc'),{type:'doughnut',data:{labels:catListInc.map(x=>x[0]),datasets:[{data:catListInc.map(x=>x[1]),backgroundColor:['#22c55e','#4ade80','#a3e635','#14b8a6','#38bdf8','#f0b429','#8b5cf6','#64748b'],borderWidth:0}]},options:{responsive:true,cutout:'62%',plugins:{legend:{position:'bottom',labels:{color:tick,font:{size:11},boxWidth:12}},tooltip:{callbacks:{label:c=>' '+c.label+': '+fmt(c.parsed)+(inc?' ('+Math.round(c.parsed/inc*100)+'%)':'')}}}}});
  const byCat={};f.filter(x=>x.expense>0).forEach(x=>{byCat[x.category||'Без категории']=(byCat[x.category||'Без категории']||0)+ +x.expense;});
  const catList=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
  document.getElementById('catBars').innerHTML=catList.map(([c,v])=>{const p=exp?Math.round(v/exp*100):0;return `<div class="catrow"><div class="catline"><span>${c}</span><b>${fmt(v)} · ${p}%</b></div><div class="catbar"><i style="width:${p}%"></i></div></div>`;}).join('')||'<p class="muted">Расходов за период нет</p>';
@@ -621,10 +633,24 @@ function renderCal(){
   html+=`<div class="cal-day ${ds===today?'today':''} ${offs[0]&&offs[1]?'both':''}" onclick="openDay('${ds}')"><div class="d">${d}</div>${ev.slice(0,3).map(e=>`<div class="evt" style="background:${EVC[e.type]}">${e.type==='gig'?(e.title||'🎤'):e.type==='vac'?'🏖'+e.user_name[0]:e.user_name[0]}</div>`).join('')}${ev.length>3?'<div class="d">+'+(ev.length-3)+'</div>':''}</div>`;}
  document.getElementById('calGrid').innerHTML=html;
 }
-function openDay(ds){curDay=ds;document.getElementById('dayTitle').textContent=ds.slice(8,10)+'.'+ds.slice(5,7)+'.'+ds.slice(0,4);renderDayEvents();document.getElementById('mDay').classList.add('open');}
-function renderDayEvents(){const ev=events.filter(e=>e.date===curDay);document.getElementById('dayEvents').innerHTML=ev.map(e=>`<div class="song"><div><b style="color:${EVC[e.type]}">${EVN[e.type]}</b> ${e.user_name||''}<br><i>${e.title||''} ${e.time?'• '+e.time:''} ${e.amount?fmt(e.amount):''}</i>${e.notes?'<br><i>📝 '+e.notes+'</i>':''}</div><button class="danger" style="padding:4px 8px" onclick="delEvent(${e.id})">×</button></div>`).join('')||'<p class="muted">Пусто</p>';}
-async function addEvent(){const t=document.getElementById('eType').value;if(t==='gig'&&!document.getElementById('eTitle').value.trim())return alert('Укажи место выступления');await db.from('calendar').insert({date:curDay,type:t,title:document.getElementById('eTitle').value,time:document.getElementById('eTime').value,amount:+document.getElementById('eAmount').value||null,notes:document.getElementById('eNotes').value,user_name:document.getElementById('eUser').value});document.getElementById('eTitle').value='';document.getElementById('eAmount').value='';document.getElementById('eNotes').value='';renderDayEvents();loadAll();}
-async function delEvent(id){await db.from('calendar').delete().eq('id',id);renderDayEvents();loadAll();}
+function openDay(ds){curDay=ds;document.getElementById('dayTitle').textContent=ds.slice(8,10)+'.'+ds.slice(5,7)+'.'+ds.slice(0,4);renderDayEvents();resetEventForm();document.getElementById('mDay').classList.add('open');}
+function renderDayEvents(){const ev=events.filter(e=>e.date===curDay);document.getElementById('dayEvents').innerHTML=ev.map(e=>`<div class="song"><div><b style="color:${EVC[e.type]}">${EVN[e.type]}</b> ${e.user_name||''}<br><i>${e.title||''} ${e.time?'• '+e.time:''} ${e.amount?fmt(e.amount):''}</i>${e.notes?'<br><i>📝 '+e.notes+'</i>':''}</div><div style="display:flex;gap:4px;flex:0 0 auto"><button class="ghost" style="padding:4px 8px" title="Изменить" onclick="editEvent(${e.id})">✏️</button><button class="danger" style="padding:4px 8px" title="Удалить" onclick="delEvent(${e.id})">×</button></div></div>`).join('')||'<p class="muted">Пусто</p>';}
+function resetEventForm(){editId=null;document.getElementById('eSubmit').textContent='Добавить';document.getElementById('eCancel').style.display='none';document.getElementById('eType').value='gig';document.getElementById('eUser').value=me||'Влад';document.getElementById('eDate').value=curDay;document.getElementById('eTitle').value='';document.getElementById('eTime').value='';document.getElementById('eAmount').value='';document.getElementById('eNotes').value='';}
+function editEvent(id){const e=events.find(x=>x.id===id);if(!e)return;editId=id;
+ document.getElementById('eType').value=e.type;document.getElementById('eUser').value=e.user_name||'Влад';document.getElementById('eDate').value=e.date;
+ document.getElementById('eTitle').value=e.title||'';document.getElementById('eTime').value=e.time||'';document.getElementById('eAmount').value=e.amount||'';document.getElementById('eNotes').value=e.notes||'';
+ document.getElementById('eSubmit').textContent='💾 Сохранить';document.getElementById('eCancel').style.display='';
+ document.getElementById('eForm').scrollIntoView({behavior:'smooth',block:'start'});}
+async function addEvent(){
+ const t=document.getElementById('eType').value,d=document.getElementById('eDate').value||curDay;
+ if(!d)return alert('Укажи дату');
+ if(t==='gig'&&!document.getElementById('eTitle').value.trim())return alert('Укажи место выступления');
+ const row={date:d,type:t,title:document.getElementById('eTitle').value,time:document.getElementById('eTime').value,amount:+document.getElementById('eAmount').value||null,notes:document.getElementById('eNotes').value,user_name:document.getElementById('eUser').value};
+ if(editId){const{error}=await db.from('calendar').update(row).eq('id',editId);if(error)return alert('Ошибка: '+error.message);}
+ else{const{error}=await db.from('calendar').insert(row);if(error)return alert('Ошибка: '+error.message);}
+ resetEventForm();renderDayEvents();loadAll();
+}
+async function delEvent(id){if(editId===id)resetEventForm();await db.from('calendar').delete().eq('id',id);renderDayEvents();loadAll();}
 
 /* ===== БЛИЖАЙШИЕ ВЫСТУПЛЕНИЯ (30 дней) ===== */
 function renderUpcoming(){
